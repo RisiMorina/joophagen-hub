@@ -24,7 +24,8 @@ DATA = HERE / "data"
 # The view: both municipalities with a little room around them (RD metres: west, south, east, north).
 VIEW = (184800, 469200, 223600, 490700)
 UNIT = 20                       # metres per svg unit
-OG_VIEW = (184800, 469200, 223600, 490700)
+# The share image: wider, to fill its 1200 x 520 map area (the same 2.31 : 1).
+OG_VIEW = (179000, 469000, 229770, 491000)
 
 NEIGHBOURS = ["Deventer", "Epe", "Apeldoorn", "Voorst", "Olst-Wijhe", "Heerde", "Raalte", "Lochem", "Rijssen-Holten"]
 SIMPLIFY = "interval=40"        # metres; finer than one screen pixel at the widest map (about 35 m per px)
@@ -80,8 +81,8 @@ def prepare_lines():
 
 
 def simplify():
-    w, s, e, n = VIEW
-    m = 3000   # clip a little outside the view, so no line ends inside it
+    w, s, e, n = (min(VIEW[0], OG_VIEW[0]), min(VIEW[1], OG_VIEW[1]), max(VIEW[2], OG_VIEW[2]), max(VIEW[3], OG_VIEW[3]))
+    m = 3000   # clip a little outside both views, so no line ends inside them
     bbox = f"bbox={w - m},{s - m},{e + m},{n + m}"
     flt = '"' + json.dumps(NEIGHBOURS).replace('"', "'") + '.indexOf(naam) > -1"'
     mapshaper("-i data/gemeenten.geojson", "-filter", flt, "-simplify", SIMPLIFY, "keep-shapes",
@@ -240,6 +241,7 @@ def main():
         og_g = geometry(ov)
         replace_between(og, "<!-- kaart:begin svg -->", "  <!-- kaart:end svg -->",
                         f'  <svg class="map-svg" viewBox="0 0 {ov.W} {ov.H}">\n' + svg_inner(ov, og_g, 4) + "\n  </svg>")
+        replace_between(og, "/* kaart:begin badges */", "  /* kaart:end badges */", "  " + badge_css(ov).replace("\n", "\n  "))
     size = sum(len(v) for k, v in g.items() if k != "roads_raw")
     print(f"svg path data: {size / 1024:.1f} KB")
 

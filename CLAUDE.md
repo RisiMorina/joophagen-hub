@@ -1,6 +1,6 @@
 # Verkeersschool Joop Hagen — hub (joophagen.nl)
 
-One short static page where a visitor chooses between the two Joop Hagen driving schools, Deventer and Vaassen. It is a separate small site, not part of the Deventer site (that one lives in the repo `joophagen-website`; never change it from here). Plain HTML + CSS, no JavaScript, no build step on deploy. The map is drawn once, offline, by the scripts in `docs/kaart/` and committed as inline SVG.
+One short static page where a visitor chooses between the two Joop Hagen driving schools, Deventer and Vaassen. It is a separate small site, not part of the Deventer site (that one lives in the repo `joophagen-website`; never change it from here). Plain HTML + CSS, one small script (the car on the map, `js/map-car.js`), no build step on deploy. The map is drawn once, offline, by the scripts in `docs/kaart/` and committed as inline SVG.
 
 ## Client facts (confirmed by Eris, 14 December 2026)
 
@@ -20,9 +20,10 @@ Name on both: "Verkeersschool Joop Hagen". Contact person: Sabine. Language: Dut
 /            index.html, privacy.html, 404.html, robots.txt, sitemap.xml, netlify.toml, CLAUDE.md
 ├─ css/      hub.css: every style, all three pages
 ├─ fonts/    overpass-latin-800, work-sans-latin-400 and -600 (woff2, from @fontsource 5.3.1) + their OFL licences
+├─ js/       map-car.js: the car that drives the route on the map (the only script)
 ├─ images/   logos (below), favicon.svg + favicon.png (a road fork in ink), og-image.jpg
 ├─ docs/     og-image.html: the source of images/og-image.jpg (served, but noindex and not linked)
-│  └─ kaart/ the map build: fetch.py, build.py, rd.py, two browser checks; data/ (downloads) is git-ignored
+│  └─ kaart/ the map build: fetch.py, build.py, rd.py, three browser checks (check-map.js, scan-labels.js, check-car.js); data/ (downloads) is git-ignored
 └─ screenshots/  before/after shots, git-ignored
 ```
 
@@ -33,7 +34,7 @@ Logos in `images/`, never redrawn or recoloured:
 - `logo-vaassen.png`: the Vaassen logo exactly as joophagenvaassen.nl serves it in its header (`/wp-content/uploads/2015/03/joop-hagen.png`, 1260 x 512, RGB on white; that site has no SVG of it). Used as the Vaassen JSON-LD `logo`.
 - `logo-vaassen.webp` (400 x 163) and `logo-vaassen-240.webp` (240 x 98): lossless resizes of that PNG for the page, chosen with `srcset` (lossy WebP smears the red edges). The PNG has a white background, which is one reason the page is white: on a grey page it would show as a box.
 
-There is no `/js`: the entrance and the hover are CSS. Add the folder only when something really needs a script.
+The entrance and the hover are CSS. The only script is `js/map-car.js` (the car, see "The car" below; ES5, no library, about 12 KB). Don't add GSAP or another library for it.
 
 ## Design
 
@@ -73,35 +74,54 @@ Since 14 December 2026 (branch `claude/hub-kaart`) a real map of the area replac
 - the IJssel as a soft blue-grey band (6px, 4px on phones);
 - the A1 and A50 as thin ink lines with small ink shields "A1" and "A50";
 - small grey town names with a dot for Epe and Apeldoorn (left of the dot: the A50 runs just east of both), and "Zutphen" with an arrow down on the bottom edge, straight above the town (it lies south of the view; hidden on phones);
-- gemeente Deventer outlined in orange and gemeente Epe in red, 2.5px, filled with the same colour at 8%.
+- gemeente Deventer outlined in orange and gemeente Epe in red, 2.5px, filled with the same colour at 8%;
+- the road from the Vaassen school to the Deventer school as a quiet dotted ink line (2px, dash 1 6, round caps) over a white 4px edge, under the badges; the car of the Deventer hero drives it once (see "The car").
 - The caption under the map is one small line, "Gemeente Deventer en gemeente Epe", with "Kaartdata: © OpenStreetMap-bijdragers, CBS/PDOK" on the right (under it on phones). The outlines are the municipalities, NOT the lesson areas, and the page must not claim otherwise: the TODO in the comment above the map asks Sabine where each branch gives lessons, then the outline can follow that.
 
 **How it is built** (`docs/kaart/`, run by hand, never on deploy):
 1. `python docs/kaart/fetch.py` downloads once into `docs/kaart/data/` (git-ignored):
    - municipality borders: PDOK OGC API "CBS Gebiedsindelingen", collection `gemeente_niet_gegeneraliseerd`, the latest year it has (2025 on 14 December 2026; 2026 was not published yet), asked in RD (`crs=EPSG:28992`) within a bounding box around the area;
    - OpenStreetMap through the Overpass API: `waterway=river` named IJssel, `highway=motorway` with ref A1 or A50, and the `place` nodes of Deventer, Vaassen, Apeldoorn, Epe and Zutphen; converted to RD with `rd.py` (the approximation formulas of Schreutelkamp and Strang van Hees, about 1 m off, checked against PDOK);
-   - the two addresses through the PDOK Locatieserver (`/bzk/locatieserver/search/v3_1/free`, `fq=type:adres`): Hunneperkade 42 at RD 208814, 474180 and Emsterweg 102 at RD 195265, 479174.
+   - the two addresses through the PDOK Locatieserver (`/bzk/locatieserver/search/v3_1/free`, `fq=type:adres`): Hunneperkade 42 at RD 208814, 474180 and Emsterweg 102 at RD 195265, 479174 (it also stores their lon/lat, for the route);
+   - the road between them through the OSRM demo server on OpenStreetMap (`router.project-osrm.org/route/v1/driving/`, `overview=full`, `geometries=geojson`), converted to RD: 579 points, 29.6 km, Emsterweg, the A50 south (from 2.9 to 11.8 km), the A50/A1 junction, the A1 east (15.8 to 26.0 km), then through Deventer to the Hunneperkade. Fetched once on 14 December 2026.
+   One step at a time: `python docs/kaart/fetch.py adressen route` (steps: gemeenten, osm, adressen, route; none = all).
 2. `python docs/kaart/build.py` (needs Node) keeps one carriageway per motorway (OSM has one way per direction; at this scale they are one line), joins the IJssel ways, then simplifies with mapshaper (0.8.23 through npx), in RD metres:
    ```
    npx -y mapshaper -i data/gemeenten.geojson -filter "['Deventer', 'Epe', 'Apeldoorn', 'Voorst', 'Olst-Wijhe', 'Heerde', 'Raalte', 'Lochem', 'Rijssen-Holten'].indexOf(naam) > -1" -simplify interval=40 keep-shapes -o data/gemeenten-s.geojson precision=1 force
-   npx -y mapshaper -i data/gemeenten-s.geojson -lines -clip bbox=176000,466000,232770,494000 -o data/grenzen-s.geojson precision=1 force
-   npx -y mapshaper -i data/lijnen.geojson -clip bbox=176000,466000,232770,494000 -simplify interval=40 -o data/lijnen-s.geojson precision=1 force
+   npx -y mapshaper -i data/gemeenten-s.geojson -lines -clip bbox=176000,464500,232770,494000 -o data/grenzen-s.geojson precision=1 force
+   npx -y mapshaper -i data/lijnen.geojson -clip bbox=176000,464500,232770,494000 -simplify interval=40 -o data/lijnen-s.geojson precision=1 force
+   npx -y mapshaper -i data/route.geojson -simplify interval=40 -o data/route-s.geojson precision=1 force
    ```
-   The borders are made from the simplified polygons, so the grey lines and the coloured outlines share every point. 40 m is finer than a pixel at the widest map (about 35 m per px).
+   The borders are made from the simplified polygons, so the grey lines and the coloured outlines share every point. 40 m is finer than a pixel at the widest map (about 35 m per px). The clip box follows both views with 3 km to spare. The route keeps 85 points.
 3. It writes between the `kaart:begin` / `kaart:end` marks: the svg and the town names and shields in `index.html`, the badge positions (`--bx`/`--by`) in `css/hub.css`, and the map and badge positions of the share image in `docs/og-image.html`. Never edit between the marks; change `build.py` (the view, the shield spots, which side a town name goes) and run it again. A clean rebuild from the downloads gives a byte-identical `index.html`.
 
-- Projection: RD New (EPSG:28992) throughout. The page's view is RD 184800 to 223600 by 469200 to 490700 (38.8 x 21.5 km, both municipalities with a little room), drawn as an svg of 1940 x 1075 units of 20 m, y flipped. The svg path data is about 7 KB; `index.html` is 16 KB.
+- Projection: RD New (EPSG:28992) throughout. The page's view is RD 184800 to 223600 by 467500 to 490400 (38.8 x 22.9 km), drawn as an svg of 1940 x 1145 units of 20 m, y flipped. It holds both municipalities and, since the car (14 December 2026), the A50/A1 junction south of them (the route's lowest point is at 467,716): the view grew 1.7 km south and lost 0.3 km of empty space at the top (Epe's top is at 490,216). The svg path data is about 8.3 KB (the route counts three times: the dots, the edge and the mask); `index.html` is 18.7 KB.
 - Only geometry is svg; every line has `vector-effect: non-scaling-stroke`, so widths are screen pixels at any size. Town names and shields are HTML on top, placed with `--x`/`--y` in percent of the view, so their text size does not shrink with the map.
-- `.map` is a CSS query container: the badges are placed in `cqw` of its width (`--bx`/`--by`, percent of the view; the height is the width / `--ratio` 1.8047), so they stay on the address at every size.
+- `.map` is a CSS query container: the badges are placed in `cqw` of its width (`--bx`/`--by`, percent of the view; the height is the width / `--ratio`), so they stay on the address at every size. `build.py` writes `--vbw`, `--vbh` and `--ratio` (1940, 1145, 1.6943) into the generated block of `hub.css`, so a new view needs no hand edit.
 
 **The stops.** Each stop is still badge + logo + place-name plate + street as ONE link, and a separate "Bel ..." phone link (48px high), in its school's own style (badge in the brand colour with a dark ring and pin; plate navy for Deventer, #1D252D for Vaassen, white letters and a white line inside the edge; phone icon in the dark brand colour). The badge always stands on the real address, inside its own municipality.
 - From 1100px the labels stand on the map, beside the badge on the side away from the other school (Deventer to the right, left-aligned; Vaassen to the left, right-aligned, phone icon on the right), inside the school's own municipality, so they never cover each other or an outline. `--gap` 36px from the badge centre, the top of the block `--dy` from the badge centre: Deventer -120px, Vaassen -98px, found with `scan-labels.js` (the clearance to the outline for every `--dy`). Below 1100px the map is too small for that (labels need about 26 px per km).
 - Below 1100px only the badges stand on the map; the rest of each stop sits under it in two columns that follow the map: Vaassen left (west), Deventer right (east). The tab order stays Deventer first (the DOM order), so on those widths focus goes right, then left. The map is at most 800px wide there, so on a landscape tablet the stops start just under it. Below 700px the map runs edge to edge.
 - Logos: Deventer 28px high (32px from 700px), Vaassen 34px (40px), in a slot of the same height (`--logo-slot`), so the plates line up. The Vaassen logo is an image on white; `mix-blend-mode: multiply` lets the map's tint show through that white where it stands on the map.
-- Desktop: the H1 (3.2rem) and the line under it are left-aligned above the map, which takes the full container width (1112px). At 1440 x 900 the H1, the map and its caption fit on the first screen (the caption ends at 882px); the footer is below it.
+- Desktop: the H1 (3.2rem) and the line under it are left-aligned above the map, which takes the full container width (1112px). At 1440 x 900 the H1, the map and its caption fit on the first screen (the caption ends at 894px); the footer is below it. The taller view needed a little room from 1100px: the space above the H1 is `clamp(20px, 2.5vh, 56px)` (was 45px at 900px high) and the gap between the intro and the map `clamp(16px, 2.4vh, 28px)`.
 - Pointing at a stop (hover or keyboard focus anywhere in it, CSS `:has()`): its municipality's fill goes to 18% and its outline to 4px, the other municipality steps back to opacity 0.35; the badge lifts 4px and the plate turns its darker shade. Focus: the ink ring goes round the link and round the badge too.
 - Entrance (CSS only, inside `prefers-reduced-motion: no-preference`, about 1.8s, on every load): the map lines, town names and shields fade in (0.5s); the two outlines draw themselves from 0.3s (Epe 0.08s later) over 1.2s with the old ease cubic-bezier(.65,0,.35,1) (`pathLength="1"`, a dash of 1 whose offset goes from 1 to 0; the dash array is set only inside the keyframes, so at rest the line is solid), while their fill fades in from 0.9s; the badges pop at 1.3s and 1.38s, the labels fade in from 1.42s and 1.5s. `animation-fill-mode: backwards` only, so the hover works afterwards. Reduced motion: the finished map at once.
 - Tab order: the name in the header, Deventer, Bel Deventer, Vaassen, Bel Vaassen, Privacy. Focus rings: ink on white, white in the footer.
+
+### The car (14 December 2026)
+
+Why: Sabine loves the little car on the Deventer hero route. The same car on the hub ties both sites together and makes the map feel alive. It is a finishing touch, not a feature: it drives once, then parks.
+
+- **The drawing** is the `CAR` of `js/hero-intro.js` in `joophagen-website`, copied, not redrawn (viewBox `4 0 112 59`, white body, navy lines, orange roof sign with a white "L"), as inline svg after the labels in `index.html`, `aria-hidden` and without pointer events. Its colours are the hero's own and stay so: it is the Deventer car paying a visit, like the hero's. It pivots on the bottom middle of its wheels (`transform-origin: 50% 94%`), the point that rides on the road.
+- **Size:** 34px wide on phones, 40px from 700px, 46px from 1100px (`--car-w` on `.map`). On the hero it is 7.5% of the route's width; at that share of the map it would be 83px at 1440, as big as one and a half badges, so it is smaller here on purpose.
+- **The moment** (`js/map-car.js`, once per load): it waits for the map's CSS entrance to end (it waits on the `finished` promises of those animations, at most 2.6s), so it starts at about 1.75s. It fades in under the Vaassen badge (0.3s) and drives the road to Deventer in 3.5s with a sine ease-in-out, the dots appearing behind it. It parks at about 5.2s, level, on the road just below the Deventer badge, and stays there. No loop, no second trip, no text about time or distance.
+- **On the road:** the car lies along the chord between its wheels, as on the hero, and tilts at most 25 degrees up or down (the hero's `TILT`), so on the steep bits of the map it never stands on its nose. Where the road heads clearly west (more than 30 degrees past north or south) it turns round in 0.28s and back where it heads east again; the turns are planned along the road once, and two turns closer than two car lengths are dropped, so the short loop of the Deventer exit does not make it flip twice. On this route it never turns round, so it parks facing east. The last 1.5 car lengths it levels out.
+- **Where it parks:** it walks back from the end of the road until its box is at least 4px from the Deventer badge (`GAP`) and 8px from every label, logo, phone link, town name and shield (`CLEAR`); computed again on every resize, so it never covers anything at any width.
+- **The dotted route:** the dots (`.map-route`) sit on top of the A50 and A1, which are ink lines too, so a white 4px edge under them (`.map-route-edge`, drawn under the municipalities) cuts the motorway into dots where the car went. While it drives, both sit behind a mask (`#map-route-reveal`: a copy of the route with `pathLength="1"` whose dash offset follows the car), so the dots appear right behind it. The mask is removed when it parks.
+- **Pointing at a stop** (hover or keyboard focus): the parked car turns on the spot to look at that badge (0.45s, the map's ease): Vaassen up and to the left, Deventer up. Leaving turns it back. It never drives again. The tab order is unchanged.
+- **Paint order:** under the stops (badges, labels, phone links, logos) and over the map, town names and shields. It passes over the A50 shield for a moment.
+- **Reduced motion:** no drive: the dotted route is there whole and the car is parked from the first frame. **Without the script:** no car (it is `hidden` until the script shows it), and the dotted route fades in at 5.6s with CSS.
+- To tune it: `DRIVE`, `FADE`, `FLIP`, `TILT`, `GAP` and `CLEAR` at the top of `js/map-car.js`; the sizes in `css/hub.css` (`--car-w`). A new route: `fetch.py route`, then `build.py`.
 
 ### Footer
 
@@ -126,9 +146,18 @@ Compact (161px at 1440), ink with white text: the name, both addresses (two colu
 - Lighthouse mobile (local server): 100 / 100 / 100 / 100, LCP 1.8s, CLS 0, 138 KiB in all. On Netlify the SEO score drops while the noindex header is on; that is expected.
 - Network: only the site's own files (HTML, CSS, the two branch logos, three fonts, favicon). The map makes no request.
 
+## Checked (14 December 2026, after the car)
+
+- With `docs/kaart/check-car.js` (every frame of the drive) at 320, 375, 768, 1100, 1280 and 1440px: the drive runs from about 1.75s to 5.24s; the car stays on the road (its wheels at most 0.9px off the line) and moves at most 2.3px a frame at 1440 (0.5px at 320), so there are no jumps; it never turns round; while driving it comes no closer than 5.4px to a stop (the Vaassen link, at the start) and is under the stops in paint order anyway. Parked: 4 to 11px below the Deventer badge, at least 8.8px from the nearest label (the Deventer phone link at 1100 to 1440; the A50 shield or Zutphen, 30 to 54px away, on phones and tablets), inside the map. No sideways scroll.
+- `check-map.js` again at 1100, 1280 and 1440 after the view change: no clashes, both label blocks inside their own municipality (at least 12px from the outline at 1100), caption at 894px on 1440 x 900, Deventer phone link on the first screen at 1280 x 800.
+- Hover and keyboard focus turn the parked car to the stop and back; the tab order is unchanged.
+- Reduced motion (recorded with emulation): the first painted frame already has the whole dotted route and the parked car.
+- Lighthouse mobile (local server): 99 / 100 / 100 / 100, LCP 2.0s, CLS 0, TBT 0ms, 156 KiB in all. Network: only the site's own files (HTML, CSS, `js/map-car.js`, two logos, three fonts, favicon); no GSAP, no third party.
+- The share image is unchanged (rendered `docs/og-image.html` again: pixel-identical); only lines outside its view moved.
+
 ## Git
 
-Work on a branch, the user merges. The first commit (setup files) is on `main`; the site was built on `claude/hub-page`, the neutral frame on `claude/hub-both-branches`, the map on `claude/hub-kaart`. Commit messages in English. Never push (the user pushes).
+Work on a branch, the user merges. The first commit (setup files) is on `main`; the site was built on `claude/hub-page`, the neutral frame on `claude/hub-both-branches`, the map and the car on `claude/hub-kaart`. Commit messages in English. Never push (the user pushes).
 
 ## Launch TODOs
 

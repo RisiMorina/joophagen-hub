@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex">
+<title>Bron van images/og-image.jpg</title>
+<!-- Source of the share image (1200 x 630). Remake it after a change:
+     serve the repo root, then
+     msedge --headless=new --hide-scrollbars --window-size=1200,630 --screenshot=og.png http://localhost:PORT/docs/og-image.html
+     and save og.png as images/og-image.jpg (quality about 88). Only words on it: the two town names. -->
+<style>
+  @font-face { font-family: "Overpass"; src: url("../fonts/overpass-latin-800-normal.woff2") format("woff2"); font-weight: 800; }
+  html, body { margin: 0; }
+  body {
+    width: 1200px; height: 630px; overflow: hidden; position: relative;
+    background: #23436B;
+  }
+  .logo { position: absolute; left: 80px; top: 64px; height: 84px; width: auto; }
+  svg.road { position: absolute; inset: 0; }
+  .road path { fill: none; stroke: #E17D00; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+  .stop { position: absolute; transform: translate(-50%, -44px); display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .badge { width: 88px; height: 88px; border-radius: 50%; background: #E17D00; border: 5px solid #1A3352; box-sizing: border-box; display: grid; place-items: center; color: #231F20; }
+  .badge svg { width: 44px; height: 44px; }
+  .plate {
+    font-family: "Overpass", sans-serif; font-weight: 800; font-size: 64px; line-height: 1.15; color: #fff;
+    padding: 12px 34px 6px; border-radius: 14px; background: #23436B;
+    outline: 4px solid #fff; outline-offset: -10px;
+  }
+</style>
+</head>
+<body>
+  <img class="logo" src="../images/logo-joop-hagen-dun.svg" alt="">
+  <svg class="road" width="1200" height="630" viewBox="0 0 1200 630" aria-hidden="true">
+    <path d="M80 560H540A60 60 0 0 0 600 500V300A60 60 0 0 0 540 240H330"/>
+    <path d="M80 560H540A60 60 0 0 0 600 500V300A60 60 0 0 1 660 240H870"/>
+    <circle cx="80" cy="560" r="10" fill="#fff"/>
+  </svg>
+  <div class="stop" style="left:330px;top:240px">
+    <span class="badge"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+    <span class="plate">Deventer</span>
+  </div>
+  <div class="stop" style="left:870px;top:240px">
+    <span class="badge"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+    <span class="plate">Vaassen</span>
+  </div>
+</body>
+</html>

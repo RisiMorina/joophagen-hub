@@ -1,0 +1,6 @@
+# Local tool settings and before/after screenshots stay on my computer
+.claude/
+screenshots/
+node_modules/
+.DS_Store
+Thumbs.db

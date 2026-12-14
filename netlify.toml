@@ -1,0 +1,16 @@
+# Static site: no build step, the repo root is published as it is.
+[build]
+  publish = "."
+
+# Preview only: keep search engines out until joophagen.nl points here.
+# TODO: remove this block at launch.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+# The font files never change under the same name, so browsers may keep them for a year.
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

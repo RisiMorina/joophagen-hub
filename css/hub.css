@@ -1,7 +1,9 @@
 /* ==========================================================================
    Verkeersschool Joop Hagen - hub (joophagen.nl)
    One page: the question, the fork to the two branches, a compact footer.
-   Colours, fonts and the route line match the Deventer site (joophagen-website).
+   The frame (header, page, footer) is neutral: it belongs to both branches.
+   Only each branch of the road and its stop wear that branch's own colours:
+   Deventer orange + navy (joophagen-website), Vaassen red + dark grey (joophagenvaassen.nl).
    ========================================================================== */
 
 /* Fonts are served from /fonts (no third-party requests). OFL licences sit next to them. */
@@ -22,18 +24,26 @@
 }
 
 :root {
-  --ink:        #231F20;   /* text and the stop rings, from the logo */
-  --navy:       #23436B;   /* the school's navy: header, place-name plates. White on it is 10:1 */
-  --navy-dark:  #1A3352;   /* footer, plate hover. White on it is 12.8:1; small text at least 0.6 white */
-  --orange:     #E17D00;   /* logo orange: the road and the stop badges (ink on it is 5.5:1) */
-  --orange-dark:#A85A00;   /* orange for icons and focus rings on light backgrounds (5.1:1 on white) */
-  --paper:      #FFFFFF;
-  --paper-dim:  #F5F4F3;   /* page background */
+  /* Neutral frame, shared by both branches */
+  --ink:        #231F20;   /* text, the shared trunk of the road, start dot, footer, focus rings */
+  --paper:      #FFFFFF;   /* header and page */
+  --line:       #E4E4E4;   /* the thin line under the header */
   --text:       #231F20;
-  --text-soft:  #5A5958;   /* 6.4:1 on --paper-dim */
+  --text-soft:  #5A5958;   /* street lines and phone numbers, 7:1 on white */
 
-  /* channel triplets for rgba(): change a colour above AND here */
-  --orange-rgb: 225,125,0;
+  /* Deventer (joophagen-website) */
+  --orange:     #E17D00;   /* logo orange: the Deventer road and badge (ink on it is 5.5:1) */
+  --orange-dark:#A85A00;   /* the Deventer phone icon on white (5.1:1) */
+  --navy:       #23436B;   /* the Deventer place-name plate. White on it is 10:1 */
+  --navy-dark:  #1A3352;   /* Deventer plate hover */
+
+  /* Vaassen (joophagenvaassen.nl) */
+  --red:        #FF0000;   /* the Vaassen road and badge. Only 4.0:1 on white: shapes only, never small text or icons */
+  --red-dark:   #C80000;   /* the Vaassen phone icon on white (6.1:1) */
+  --slate:      #1D252D;   /* the Vaassen place-name plate, badge ring and pin. White on it is 15.6:1 */
+  --slate-dark: #000000;   /* Vaassen plate hover */
+
+  /* channel triplet for rgba(): change --ink above AND here */
   --ink-rgb:    35,31,32;
 
   --font-display: "Overpass", system-ui, sans-serif;
@@ -51,7 +61,7 @@ body {
   flex-direction: column;
   font-family: var(--font-body);
   color: var(--text);
-  background: var(--paper-dim);
+  background: var(--paper);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
@@ -78,19 +88,21 @@ img, svg { display: block; max-width: 100%; }
   padding: 0 24px;
 }
 
-/* ---------- Header: the logo, nothing else ---------- */
-.site-header { background: var(--navy); position: relative; }
-.site-header::after {
-  content: "";
-  position: absolute;
-  left: 0; right: 0; bottom: -1px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(var(--orange-rgb), 0.55), transparent);
+/* ---------- Header: the shared name as text, nothing else ---------- */
+/* Not a branch logo: the hub belongs to both. The branch logos sit in their own stops. */
+.site-header { background: var(--paper); border-bottom: 1px solid var(--line); }
+.site-header .container { display: flex; align-items: center; height: 72px; }
+.site-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 4px;
 }
-.site-header .container { display: flex; align-items: center; height: 88px; }
-.logo { display: block; border-radius: 4px; }
-.logo img { height: 60px; width: auto; }
-.logo:focus-visible { outline: 3px solid #fff; outline-offset: 6px; }
+.site-name:focus-visible { outline: 3px solid var(--ink); outline-offset: 6px; }
 
 /* ---------- The hub: question left, fork right (stacked below 1100px) ---------- */
 .hub {
@@ -99,19 +111,7 @@ img, svg { display: block; max-width: 100%; }
   align-items: center;
   overflow: hidden;
   padding: clamp(28px, 6vh, 72px) 0;
-  background:
-    radial-gradient(60% 110% at 100% 0%, rgba(var(--orange-rgb), 0.11), transparent 62%),
-    var(--paper-dim);
-}
-.hub::before {
-  /* very faint asphalt grain behind the road, as on the Deventer hero */
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(rgba(var(--ink-rgb), 0.07) 1px, transparent 1.4px) 0 0 / 14px 14px;
-  -webkit-mask-image: linear-gradient(180deg, transparent 20%, #000 75%);
-  mask-image: linear-gradient(180deg, transparent 20%, #000 75%);
-  pointer-events: none;
+  background: var(--paper);
 }
 .hub-grid {
   position: relative;
@@ -124,10 +124,6 @@ img, svg { display: block; max-width: 100%; }
 .hub-text p { font-size: 1.15rem; margin: 0; }
 
 @media (min-width: 1100px) {
-  .hub::before {
-    -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000 85%);
-    mask-image: linear-gradient(90deg, transparent 30%, #000 85%);
-  }
   .hub-grid {
     grid-template-columns: minmax(0, 1fr) 620px;
     align-items: center;
@@ -144,28 +140,34 @@ img, svg { display: block; max-width: 100%; }
 .fork-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .fork-svg--narrow { display: none; }
 
-/* Same line as the Deventer hero route: logo orange, 5 units, round caps and bends. */
+/* Same line as the Deventer hero route: 5 units, round caps and bends.
+   The shared trunk is ink (it belongs to both); each branch takes its school's colour from the split on.
+   The dash is the drawn part (see "Entrance"); at rest every path shows whole. */
 .road {
   fill: none;
-  stroke: var(--orange);
   stroke-width: 5;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 1;
+  stroke-dasharray: var(--dash, 1) 3;
   stroke-dashoffset: 0;
   transition: stroke-width 0.3s ease, opacity 0.3s ease;
 }
+.road--trunk    { stroke: var(--ink); }
+.road--deventer { stroke: var(--orange); }
+.road--vaassen  { stroke: var(--red); }
 .road-start { fill: var(--ink); }
 
-/* Pointing at a stop: the road to it gets thicker, the other one fades back. */
+/* Pointing at a stop: the road to it (trunk + its branch) gets thicker, the other branch fades back. */
 .fork:has(.stop--deventer:hover, .stop--deventer:focus-within) .road--deventer,
-.fork:has(.stop--vaassen:hover, .stop--vaassen:focus-within) .road--vaassen { stroke-width: 8; }
+.fork:has(.stop--vaassen:hover, .stop--vaassen:focus-within) .road--vaassen,
+.fork:has(.stop:hover, .stop:focus-within) .road--trunk { stroke-width: 8; }
 .fork:has(.stop--deventer:hover, .stop--deventer:focus-within) .road--vaassen,
 .fork:has(.stop--vaassen:hover, .stop--vaassen:focus-within) .road--deventer { opacity: 0.3; }
 
 .stops { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; }
 .stop {
   --badge: 64px;
+  --logo-slot: 44px;   /* both logos sit in a slot this high, so the two plates line up */
   position: absolute;
   left: var(--x);
   top: var(--y);
@@ -178,11 +180,29 @@ img, svg { display: block; max-width: 100%; }
 .stop--deventer { --x: 20.968%; --y: 25%; }   /* (130, 90) in the 620 x 360 drawing */
 .stop--vaassen  { --x: 79.032%; --y: 25%; }   /* (490, 90) */
 
+/* Each stop in its own school's style. */
+.stop--deventer {
+  --brand: var(--orange);       /* badge */
+  --brand-ink: var(--ink);      /* badge ring and pin */
+  --plate: var(--navy);
+  --plate-hover: var(--navy-dark);
+  --icon: var(--orange-dark);   /* phone icon */
+  --logo-h: 40px;               /* a wide wordmark: lower than Vaassen's so both weigh about the same */
+}
+.stop--vaassen {
+  --brand: var(--red);
+  --brand-ink: var(--slate);
+  --plate: var(--slate);
+  --plate-hover: var(--slate-dark);
+  --icon: var(--red-dark);
+  --logo-h: 44px;
+}
+
 .stop-link {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   color: var(--ink);
   text-decoration: none;
   border-radius: 14px;
@@ -193,20 +213,24 @@ img, svg { display: block; max-width: 100%; }
   width: var(--badge);
   height: var(--badge);
   border-radius: 50%;
-  background: var(--orange);
-  border: 3px solid var(--ink);
-  color: var(--ink);
+  background: var(--brand);
+  border: 3px solid var(--brand-ink);
+  color: var(--brand-ink);
   box-shadow: 0 4px 10px rgba(var(--ink-rgb), 0.12);
   transition: translate 0.2s cubic-bezier(.2,.8,.2,1), box-shadow 0.2s ease;
 }
 .stop-badge svg { width: 46%; height: auto; }
 
-/* The town name as a Dutch place-name sign: navy plate, white letters, a white line just inside the edge. */
+/* The branch's own logo, untouched: the quickest way to recognise "your" school. */
+.stop-logo { height: var(--logo-h); width: auto; margin-block: calc((var(--logo-slot) - var(--logo-h)) / 2); }
+
+/* The town name as a Dutch place-name sign: a plate in the branch's dark colour, white letters,
+   a white line just inside the edge. */
 .stop-plate {
   display: block;
   padding: 0.34em 0.8em 0.2em;
   border-radius: 8px;
-  background: var(--navy);
+  background: var(--plate);
   color: #fff;
   outline: 2px solid #fff;
   outline-offset: -6px;
@@ -222,8 +246,8 @@ img, svg { display: block; max-width: 100%; }
 .stop-link:hover .stop-badge,
 .stop-link:focus-visible .stop-badge { translate: 0 -4px; box-shadow: 0 10px 18px rgba(var(--ink-rgb), 0.18); }
 .stop-link:hover .stop-plate,
-.stop-link:focus-visible .stop-plate { background: var(--navy-dark); }
-.stop-link:focus-visible { outline: 3px solid var(--orange-dark); outline-offset: 4px; }
+.stop-link:focus-visible .stop-plate { background: var(--plate-hover); }
+.stop-link:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 
 .stop-call {
   margin-top: 8px;
@@ -239,49 +263,56 @@ img, svg { display: block; max-width: 100%; }
   line-height: 1.25;
   text-align: left;
 }
-.stop-call svg { width: 22px; height: 22px; flex: none; color: var(--orange-dark); }
+.stop-call svg { width: 22px; height: 22px; flex: none; color: var(--icon); }
 .call-label { display: block; font-weight: 600; }
 .call-number { display: block; color: var(--text-soft); }
 .stop-call:hover .call-label { text-decoration: underline; text-underline-offset: 3px; }
-.stop-call:focus-visible { outline: 3px solid var(--orange-dark); outline-offset: 0; }
+.stop-call:focus-visible { outline: 3px solid var(--ink); outline-offset: 0; }
 
 /* Big screens: the fork grows (the line scales with it) and so do the stops. */
 @media (min-width: 1280px) {
   .hub-grid { grid-template-columns: minmax(0, 1fr) 740px; gap: 56px; }
   .fork { width: 740px; }
-  .stop { --badge: 72px; }
+  .stop { --badge: 72px; --logo-slot: 48px; }
+  .stop--vaassen { --logo-h: 48px; }
+  .stop-link { gap: 10px; }
   .stop-plate { font-size: 1.75rem; }
   .stop-street, .stop-call { font-size: 1rem; }
 }
 
 /* Phones and narrow windows: the road comes in from the top and the stops are stacked. */
 @media (max-width: 699px) {
-  .site-header .container { height: 68px; }
-  .logo img { height: 44px; }
+  .site-header .container { height: 60px; }
+  .site-name { font-size: 1.12rem; }
 
-  .fork { width: min(100%, 420px); aspect-ratio: 343 / 540; }
+  .fork { width: min(100%, 420px); aspect-ratio: 343 / 540; margin-bottom: 16px; }   /* at 320px the Vaassen phone link hangs 26px below the box */
   .fork-svg--wide { display: none; }
   .fork-svg--narrow { display: block; }
 
-  .stop { --badge: 56px; }
-  .stop--deventer { --x: 25.948%; --y: 27.778%; }   /* (89, 150) in the 343 x 540 drawing */
-  .stop--vaassen  { --x: 74.052%; --y: 61.111%; }   /* (254, 330) */
-  .stop-link { gap: 8px; }
+  .stop { --badge: 56px; --logo-slot: 36px; }
+  .stop--deventer { --x: 25.948%; --y: 27.778%; --logo-h: 32px; }   /* (89, 150) in the 343 x 540 drawing */
+  .stop--vaassen  { --x: 74.052%; --y: 61.111%; --logo-h: 36px; }   /* (254, 330) */
   .stop-plate { font-size: 1.25rem; }
   .stop-street, .stop-call { font-size: 0.9rem; }
   .stop-call { padding: 4px 8px 4px 4px; }   /* keeps the Deventer phone link inside the drawing at 320px */
 }
 
 /* ---------- Entrance: the road draws itself once, then the two stops pop in ---------- */
-/* Pure CSS. "backwards" only holds the start state during the delay, so hover works afterwards. */
+/* Pure CSS. "backwards" only holds the start state during the delay, so hover works afterwards.
+   All three paths run the same keyframes (dash offset 1 -> 0) and still draw as ONE line from the start dot:
+   pathLength counts each path in units of the whole route (start to stop = 1). The trunk is the first part
+   of that (wide drawing 0.688, dash 1); a branch is the rest (0.312, and its dash equals its pathLength),
+   so it only starts showing once the trunk is complete. The narrow drawing has a short trunk (0.1013, measured
+   on the longer Vaassen route, which drew it before as well) and branches of 0.8052 (Deventer) and 0.8987 (Vaassen).
+   After a change to a path: pathLength = its length / the length of the whole route to that stop. */
 @media (prefers-reduced-motion: no-preference) {
   .road { animation: road-draw 1.2s cubic-bezier(.65, 0, .35, 1) 0.1s backwards; }
   .stop-badge { animation: stop-pop 0.45s cubic-bezier(.34, 1.56, .64, 1) backwards; }
-  .stop-plate, .stop-street, .stop-call { animation: stop-fade 0.4s ease-out backwards; }
+  .stop-logo, .stop-plate, .stop-street, .stop-call { animation: stop-fade 0.4s ease-out backwards; }
   .stop--deventer .stop-badge { animation-delay: 1.15s; }
   .stop--vaassen .stop-badge { animation-delay: 1.25s; }
-  .stop--deventer :is(.stop-plate, .stop-street, .stop-call) { animation-delay: 1.3s; }
-  .stop--vaassen :is(.stop-plate, .stop-street, .stop-call) { animation-delay: 1.4s; }
+  .stop--deventer :is(.stop-logo, .stop-plate, .stop-street, .stop-call) { animation-delay: 1.3s; }
+  .stop--vaassen :is(.stop-logo, .stop-plate, .stop-street, .stop-call) { animation-delay: 1.4s; }
 }
 @media (prefers-reduced-motion: reduce) {
   .road, .stop-badge, .stop-plate { transition: none; }
@@ -297,8 +328,8 @@ img, svg { display: block; max-width: 100%; }
 .page p { max-width: 62ch; }
 .page .lead { font-size: 1.15rem; }
 .page a:not(.btn) { color: var(--ink); text-underline-offset: 3px; }
-.page a:not(.btn):hover { color: var(--orange-dark); }
-.page a:not(.btn):focus-visible { outline: 3px solid var(--orange-dark); outline-offset: 2px; border-radius: 2px; }
+.page a:not(.btn):hover { text-decoration-thickness: 2px; }
+.page a:not(.btn):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
 
 .btn {
   display: inline-flex;
@@ -306,30 +337,22 @@ img, svg { display: block; max-width: 100%; }
   min-height: 48px;
   padding: 0.8em 1.6em;
   border-radius: 10px;
-  background: var(--orange);
-  color: var(--ink);
+  background: var(--ink);
+  color: #fff;
   font-weight: 600;
   text-decoration: none;
-  box-shadow: 0 10px 26px rgba(var(--orange-rgb), 0.32), 0 2px 6px rgba(var(--orange-rgb), 0.22);
+  box-shadow: 0 10px 24px rgba(var(--ink-rgb), 0.18), 0 2px 6px rgba(var(--ink-rgb), 0.14);
   transition: translate 0.22s cubic-bezier(.2,.8,.2,1), background 0.22s ease;
 }
-.btn:hover { background: #F59A2E; translate: 0 -3px; }
-.btn:focus-visible { outline: 3px solid var(--orange-dark); outline-offset: 3px; }
+.btn:hover { background: #000; translate: 0 -3px; }
+.btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
-/* ---------- Footer: compact ---------- */
+/* ---------- Footer: compact, neutral ink ---------- */
 .site-footer {
-  position: relative;
-  background: var(--navy-dark);
+  background: var(--ink);
   color: rgba(255, 255, 255, 0.78);
   font-size: 0.94rem;
   line-height: 1.6;
-}
-.site-footer::before {
-  content: "";
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(var(--orange-rgb), 0.4), transparent);
 }
 .footer-top {
   display: grid;
@@ -348,7 +371,7 @@ img, svg { display: block; max-width: 100%; }
   color: rgba(255, 255, 255, 0.72);
 }
 .site-footer a { color: #fff; text-underline-offset: 3px; }
-.site-footer a:hover { color: #F59A2E; }
+.site-footer a:hover { text-decoration-thickness: 2px; }
 .site-footer a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 2px; }
 
 @media (max-width: 699px) {

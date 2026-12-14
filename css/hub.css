@@ -1,8 +1,8 @@
 /* ==========================================================================
    Verkeersschool Joop Hagen - hub (joophagen.nl)
-   One page: the question, the fork to the two branches, a compact footer.
+   One page: the question, a map of both schools' area, a compact footer.
    The frame (header, page, footer) is neutral: it belongs to both branches.
-   Only each branch of the road and its stop wear that branch's own colours:
+   Only each branch's municipality on the map and its stop wear that branch's own colours:
    Deventer orange + navy (joophagen-website), Vaassen red + dark grey (joophagenvaassen.nl).
    ========================================================================== */
 
@@ -25,20 +25,20 @@
 
 :root {
   /* Neutral frame, shared by both branches */
-  --ink:        #231F20;   /* text, the shared trunk of the road, start dot, footer, focus rings */
+  --ink:        #231F20;   /* text, motorways and shields on the map, footer, focus rings */
   --paper:      #FFFFFF;   /* header and page */
   --line:       #E4E4E4;   /* the thin line under the header */
   --text:       #231F20;
   --text-soft:  #5A5958;   /* street lines and phone numbers, 7:1 on white */
 
   /* Deventer (joophagen-website) */
-  --orange:     #E17D00;   /* logo orange: the Deventer road and badge (ink on it is 5.5:1) */
+  --orange:     #E17D00;   /* logo orange: the Deventer outline and badge (ink on it is 5.5:1) */
   --orange-dark:#A85A00;   /* the Deventer phone icon on white (5.1:1) */
   --navy:       #23436B;   /* the Deventer place-name plate. White on it is 10:1 */
   --navy-dark:  #1A3352;   /* Deventer plate hover */
 
   /* Vaassen (joophagenvaassen.nl) */
-  --red:        #FF0000;   /* the Vaassen road and badge. Only 4.0:1 on white: shapes only, never small text or icons */
+  --red:        #FF0000;   /* the Epe outline and Vaassen badge. Only 4.0:1 on white: shapes only, never small text or icons */
   --red-dark:   #C80000;   /* the Vaassen phone icon on white (6.1:1) */
   --slate:      #1D252D;   /* the Vaassen place-name plate, badge ring and pin. White on it is 15.6:1 */
   --slate-dark: #000000;   /* Vaassen plate hover */
@@ -104,90 +104,108 @@ img, svg { display: block; max-width: 100%; }
 }
 .site-name:focus-visible { outline: 3px solid var(--ink); outline-offset: 6px; }
 
-/* ---------- The hub: question left, fork right (stacked below 1100px) ---------- */
+/* ---------- The hub: the question on top, the map under it ---------- */
 .hub {
   position: relative;
   display: flex;
   align-items: center;
-  overflow: hidden;
-  padding: clamp(28px, 6vh, 72px) 0;
+  padding: clamp(24px, 5vh, 56px) 0;
   background: var(--paper);
 }
 .hub-grid {
   position: relative;
-  z-index: 1;
   display: grid;
-  justify-items: center;
-  gap: clamp(20px, 4vh, 36px);
-  text-align: center;
+  gap: clamp(16px, 3vh, 28px);
 }
+.hub-text { text-align: center; }
 .hub-text p { font-size: 1.15rem; margin: 0; }
 
-@media (min-width: 1100px) {
-  .hub-grid {
-    grid-template-columns: minmax(0, 1fr) 620px;
-    align-items: center;
-    justify-items: start;
-    gap: 48px;
-    text-align: left;
-  }
-  .hub-text h1 { max-width: 9ch; }
-}
-
-/* ---------- The fork ---------- */
-/* The box has the aspect ratio of the drawing, so the stops (positioned in %) sit on the line ends. */
-.fork { position: relative; width: min(100%, 620px); aspect-ratio: 620 / 360; }
-.fork-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.fork-svg--narrow { display: none; }
-
-/* Same line as the Deventer hero route: 5 units, round caps and bends.
-   The shared trunk is ink (it belongs to both); each branch takes its school's colour from the split on.
-   The dash is the drawn part (see "Entrance"); at rest every path shows whole. */
-.road {
-  fill: none;
-  stroke-width: 5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: var(--dash, 1) 3;
-  stroke-dashoffset: 0;
-  transition: stroke-width 0.3s ease, opacity 0.3s ease;
-}
-.road--trunk    { stroke: var(--ink); }
-.road--deventer { stroke: var(--orange); }
-.road--vaassen  { stroke: var(--red); }
-.road-start { fill: var(--ink); }
-
-/* Pointing at a stop: the road to it (trunk + its branch) gets thicker, the other branch fades back. */
-.fork:has(.stop--deventer:hover, .stop--deventer:focus-within) .road--deventer,
-.fork:has(.stop--vaassen:hover, .stop--vaassen:focus-within) .road--vaassen,
-.fork:has(.stop:hover, .stop:focus-within) .road--trunk { stroke-width: 8; }
-.fork:has(.stop--deventer:hover, .stop--deventer:focus-within) .road--vaassen,
-.fork:has(.stop--vaassen:hover, .stop--vaassen:focus-within) .road--deventer { opacity: 0.3; }
-
-.stops { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; }
-.stop {
-  --badge: 64px;
-  --logo-slot: 44px;   /* both logos sit in a slot this high, so the two plates line up */
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: max-content;
-  transform: translate(-50%, calc(var(--badge) / -2));   /* badge centre on the line end */
+/* ---------- The map ---------- */
+/* .map is the query container: everything on the map is placed in percent of its width (cqw) or of the
+   map box, so it stays on the same spot of the area at every size. The svg is RD New scaled, see docs/kaart. */
+.map {
+  --ratio: 1.8047;          /* the view in docs/kaart/build.py: 1940 x 1075 svg units */
+  position: relative;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
-  align-items: center;
 }
-.stop--deventer { --x: 20.968%; --y: 25%; }   /* (130, 90) in the 620 x 360 drawing */
-.stop--vaassen  { --x: 79.032%; --y: 25%; }   /* (490, 90) */
+.map-box { position: relative; aspect-ratio: 1940 / 1075; }
+.map-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }   /* lines stop at the edge of the view */
+.map-svg path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 
-/* Each stop in its own school's style. */
+/* Line art on white: light-grey municipality borders, the IJssel as a soft blue-grey band, the motorways thin ink. */
+.map-water   { stroke: #CCD8E2; stroke-width: 6px; }
+.map-borders { stroke: #D4D4D4; stroke-width: 1px; }
+.map-roads   { stroke: var(--ink); stroke-width: 1.4px; }
+
+/* The two municipalities, each in its school's colour. */
+.region {
+  stroke-width: 2.5px;
+  fill-opacity: 0.08;
+  transition: fill-opacity 0.3s ease, stroke-width 0.3s ease, opacity 0.3s ease;
+}
+.map-svg .region--deventer { fill: var(--orange); stroke: var(--orange); }
+.map-svg .region--epe { fill: var(--red); stroke: var(--red); }
+
+/* Pointing at a stop: its municipality fills a little more and its outline thickens; the other one steps back. */
+.map:has(.stop--deventer:is(:hover, :focus-within)) .region--deventer,
+.map:has(.stop--vaassen:is(:hover, :focus-within)) .region--epe { fill-opacity: 0.18; stroke-width: 4px; }
+.map:has(.stop--deventer:is(:hover, :focus-within)) .region--epe,
+.map:has(.stop--vaassen:is(:hover, :focus-within)) .region--deventer { opacity: 0.35; }
+
+/* Town names and road shields: HTML over the map, so their size does not follow the map's scale. */
+.map-town, .map-shield { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); white-space: nowrap; }
+.map-town {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  line-height: 1;
+  color: var(--text-soft);
+  translate: -4px -50%;
+}
+.map-town::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #9A9898; flex: none; }
+.map-town--l { flex-direction: row-reverse; translate: calc(-100% + 4px) -50%; }
+/* Zutphen lies south of the view: its name stands on the bottom edge, straight above the town, pointing down. */
+.map-town--edge { flex-direction: row-reverse; translate: -50% calc(-100% - 6px); }
+.map-town--edge::before { width: 6px; height: 6px; border-radius: 0; background: none; border: solid #9A9898; border-width: 0 1.5px 1.5px 0; rotate: 45deg; translate: 0 -2px; }
+.map-shield {
+  translate: -50% -50%;
+  padding: 3px 5px 2px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 0 0 2px #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.7rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.map-note {
+  order: 1;   /* right under the map, also where the stops sit below it */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-soft);
+}
+.map-credit { font-size: 0.75rem; }
+
+/* ---------- The stops ---------- */
+/* Each stop wears its own school's style. */
 .stop--deventer {
   --brand: var(--orange);       /* badge */
   --brand-ink: var(--ink);      /* badge ring and pin */
   --plate: var(--navy);
   --plate-hover: var(--navy-dark);
   --icon: var(--orange-dark);   /* phone icon */
-  --logo-h: 40px;               /* a wide wordmark: lower than Vaassen's so both weigh about the same */
+  --logo-h: 28px;               /* a wide wordmark: lower than Vaassen's so both weigh about the same */
 }
 .stop--vaassen {
   --brand: var(--red);
@@ -195,19 +213,44 @@ img, svg { display: block; max-width: 100%; }
   --plate: var(--slate);
   --plate-hover: var(--slate-dark);
   --icon: var(--red-dark);
-  --logo-h: 44px;
+  --logo-h: 34px;
 }
+/* Badge positions: the school's address in percent of the view (written by docs/kaart/build.py). */
+/* kaart:begin badges */
+.stop--deventer { --bx: 61.89; --by: 76.84; }
+.stop--vaassen { --bx: 26.97; --by: 53.61; }
+/* kaart:end badges */
+
+/* Narrow (below 1100px): only the badges stand on the map; the rest of each stop sits under it,
+   in two columns that follow the map: Vaassen left (west), Deventer right (east). */
+.stops {
+  order: 2;
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.stop { --badge: 40px; --logo-slot: 34px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.stop--vaassen { grid-area: 1 / 1; }
+.stop--deventer { grid-area: 1 / 2; }
 
 .stop-link {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  align-items: inherit;
+  gap: 6px;
   color: var(--ink);
   text-decoration: none;
-  border-radius: 14px;
+  border-radius: 12px;
 }
+/* The badge stands on the address: placed in the map's own coordinates (.map is its containing block). */
 .stop-badge {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--bx) * 1cqw - var(--badge) / 2);
+  top: calc(var(--by) * 1cqw / var(--ratio) - var(--badge) / 2);
   display: grid;
   place-items: center;
   width: var(--badge);
@@ -216,13 +259,19 @@ img, svg { display: block; max-width: 100%; }
   background: var(--brand);
   border: 3px solid var(--brand-ink);
   color: var(--brand-ink);
-  box-shadow: 0 4px 10px rgba(var(--ink-rgb), 0.12);
+  box-shadow: 0 4px 10px rgba(var(--ink-rgb), 0.14);
   transition: translate 0.2s cubic-bezier(.2,.8,.2,1), box-shadow 0.2s ease;
 }
-.stop-badge svg { width: 46%; height: auto; }
+.stop-badge svg { width: 50%; height: auto; }
 
-/* The branch's own logo, untouched: the quickest way to recognise "your" school. */
-.stop-logo { height: var(--logo-h); width: auto; margin-block: calc((var(--logo-slot) - var(--logo-h)) / 2); }
+/* The branch's own logo, untouched: the quickest way to recognise "your" school.
+   The Vaassen logo is a JPEG-like image on white; multiply lets the map's tint show through that white. */
+.stop-logo {
+  height: var(--logo-h);
+  width: auto;
+  margin-block: calc((var(--logo-slot) - var(--logo-h)) / 2);   /* both logos in a slot this high, so the plates line up */
+  mix-blend-mode: multiply;
+}
 
 /* The town name as a Dutch place-name sign: a plate in the branch's dark colour, white letters,
    a white line just inside the edge. */
@@ -236,88 +285,120 @@ img, svg { display: block; max-width: 100%; }
   outline-offset: -6px;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.5rem;
+  font-size: 1.2rem;
   line-height: 1.15;
   letter-spacing: 0.01em;
   transition: background 0.2s ease;
 }
-.stop-street { margin-top: -4px; font-size: 0.95rem; line-height: 1.3; color: var(--text-soft); }
+.stop-street { margin-top: -2px; font-size: 0.9rem; line-height: 1.3; color: var(--text-soft); }
 
 .stop-link:hover .stop-badge,
-.stop-link:focus-visible .stop-badge { translate: 0 -4px; box-shadow: 0 10px 18px rgba(var(--ink-rgb), 0.18); }
+.stop-link:focus-visible .stop-badge { translate: 0 -4px; box-shadow: 0 10px 18px rgba(var(--ink-rgb), 0.2); }
 .stop-link:hover .stop-plate,
 .stop-link:focus-visible .stop-plate { background: var(--plate-hover); }
 .stop-link:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+.stop-link:focus-visible .stop-badge { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 .stop-call {
-  margin-top: 8px;
+  margin-top: 4px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 48px;
-  padding: 4px 12px 4px 8px;
+  padding: 4px 10px 4px 6px;
   border-radius: 10px;
   color: var(--ink);
   text-decoration: none;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   line-height: 1.25;
   text-align: left;
 }
 .stop-call svg { width: 22px; height: 22px; flex: none; color: var(--icon); }
 .call-label { display: block; font-weight: 600; }
-.call-number { display: block; color: var(--text-soft); }
+.call-number { display: block; color: var(--text-soft); white-space: nowrap; }
 .stop-call:hover .call-label { text-decoration: underline; text-underline-offset: 3px; }
 .stop-call:focus-visible { outline: 3px solid var(--ink); outline-offset: 0; }
 
-/* Big screens: the fork grows (the line scales with it) and so do the stops. */
-@media (min-width: 1280px) {
-  .hub-grid { grid-template-columns: minmax(0, 1fr) 740px; gap: 56px; }
-  .fork { width: 740px; }
-  .stop { --badge: 72px; --logo-slot: 48px; }
-  .stop--vaassen { --logo-h: 48px; }
-  .stop-link { gap: 10px; }
-  .stop-plate { font-size: 1.75rem; }
-  .stop-street, .stop-call { font-size: 1rem; }
+@media (min-width: 700px) {
+  .stop { --badge: 48px; --logo-slot: 40px; --logo-h: 32px; }
+  .stop--vaassen { --logo-h: 40px; }
+  .stop-plate { font-size: 1.4rem; }
+  .stops { margin-top: 22px; }
 }
 
-/* Phones and narrow windows: the road comes in from the top and the stops are stacked. */
+/* Wide (from 1100px): the question left-aligned over the map, and every stop stands on the map,
+   beside its badge on the side away from the other school, inside its own municipality.
+   --dx is the gap from the badge centre to the block, --dy the block's top relative to the badge centre
+   (scanned at every width from 1100px: the place with the most room to the outline; see CLAUDE.md). */
+@media (min-width: 1100px) {
+  .hub-text { text-align: left; }
+  .hub-text h1 { font-size: 3.2rem; margin-bottom: 0.2em; }
+  .stops {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    aspect-ratio: 1940 / 1075;
+    margin: 0;
+    display: block;
+  }
+  .stop {
+    --badge: 56px;
+    --gap: 36px;
+    position: absolute;
+    top: calc(var(--by) * 1% + var(--dy));
+    width: max-content;
+  }
+  .stop--deventer { --dy: -120px; left: calc(var(--bx) * 1% + var(--gap)); align-items: flex-start; text-align: left; }
+  .stop--vaassen  { --dy: -98px; right: calc((100 - var(--bx)) * 1% + var(--gap)); align-items: flex-end; text-align: right; }
+  /* the li is now the badge's containing block: put the badge back on the address */
+  .stop-badge { top: calc(-1 * var(--dy) - var(--badge) / 2); }
+  .stop--deventer .stop-badge { left: calc(-1 * var(--gap) - var(--badge) / 2); }
+  .stop--vaassen .stop-badge { left: calc(100% + var(--gap) - var(--badge) / 2); }
+  .stop-call { margin-top: 2px; }
+  .stop--vaassen .stop-call { flex-direction: row-reverse; text-align: right; padding: 4px 2px 4px 8px; }
+  .stop--deventer .stop-call { padding-left: 2px; }
+}
+
+/* Phones */
 @media (max-width: 699px) {
   .site-header .container { height: 60px; }
   .site-name { font-size: 1.12rem; }
-
-  .fork { width: min(100%, 420px); aspect-ratio: 343 / 540; margin-bottom: 16px; }   /* at 320px the Vaassen phone link hangs 26px below the box */
-  .fork-svg--wide { display: none; }
-  .fork-svg--narrow { display: block; }
-
-  .stop { --badge: 56px; --logo-slot: 36px; }
-  .stop--deventer { --x: 25.948%; --y: 27.778%; --logo-h: 32px; }   /* (89, 150) in the 343 x 540 drawing */
-  .stop--vaassen  { --x: 74.052%; --y: 61.111%; --logo-h: 36px; }   /* (254, 330) */
-  .stop-plate { font-size: 1.25rem; }
-  .stop-street, .stop-call { font-size: 0.9rem; }
-  .stop-call { padding: 4px 8px 4px 4px; }   /* keeps the Deventer phone link inside the drawing at 320px */
+  /* the map runs edge to edge: every pixel counts at this size */
+  .map { margin-inline: -24px; }
+  .map-note, .stops { padding-inline: 24px; }
+  .stops { padding-inline: 16px; gap: 4px; }
+  .map-water { stroke-width: 4px; }
+  .map-town { font-size: 0.72rem; }
+  .map-shield { font-size: 0.62rem; padding: 2px 4px 1px; }
+  .map-town--edge { display: none; }   /* the phone map is cropped to the two municipalities: no room for a pointer to Zutphen */
+  .stop-call { gap: 6px; padding: 4px 6px 4px 2px; font-size: 0.85rem; }
+  .stop-call svg { width: 20px; height: 20px; }
 }
 
-/* ---------- Entrance: the road draws itself once, then the two stops pop in ---------- */
+/* ---------- Entrance: the map fades in, the two outlines draw themselves, then the stops pop in (about 1.8s) ---------- */
 /* Pure CSS. "backwards" only holds the start state during the delay, so hover works afterwards.
-   All three paths run the same keyframes (dash offset 1 -> 0) and still draw as ONE line from the start dot:
-   pathLength counts each path in units of the whole route (start to stop = 1). The trunk is the first part
-   of that (wide drawing 0.688, dash 1); a branch is the rest (0.312, and its dash equals its pathLength),
-   so it only starts showing once the trunk is complete. The narrow drawing has a short trunk (0.1013, measured
-   on the longer Vaassen route, which drew it before as well) and branches of 0.8052 (Deventer) and 0.8987 (Vaassen).
-   After a change to a path: pathLength = its length / the length of the whole route to that stop. */
+   Each outline has pathLength 1, so a dash of 1 with an offset going from 1 to 0 draws it whole. */
 @media (prefers-reduced-motion: no-preference) {
-  .road { animation: road-draw 1.2s cubic-bezier(.65, 0, .35, 1) 0.1s backwards; }
+  .map-base, .map-town, .map-shield { animation: map-fade 0.5s ease-out backwards; }
+  .region {
+    animation: region-draw 1.2s cubic-bezier(.65, 0, .35, 1) 0.3s backwards,
+               region-fill 0.6s ease-out 0.9s backwards;
+  }
+  .map-svg .region--epe { animation-delay: 0.38s, 0.98s; }
   .stop-badge { animation: stop-pop 0.45s cubic-bezier(.34, 1.56, .64, 1) backwards; }
-  .stop-logo, .stop-plate, .stop-street, .stop-call { animation: stop-fade 0.4s ease-out backwards; }
-  .stop--deventer .stop-badge { animation-delay: 1.15s; }
-  .stop--vaassen .stop-badge { animation-delay: 1.25s; }
-  .stop--deventer :is(.stop-logo, .stop-plate, .stop-street, .stop-call) { animation-delay: 1.3s; }
-  .stop--vaassen :is(.stop-logo, .stop-plate, .stop-street, .stop-call) { animation-delay: 1.4s; }
+  .stop-logo, .stop-plate, .stop-street, .stop-call { animation: stop-fade 0.35s ease-out backwards; }
+  .stop--deventer .stop-badge { animation-delay: 1.3s; }
+  .stop--vaassen .stop-badge { animation-delay: 1.38s; }
+  .stop--deventer :is(.stop-logo, .stop-plate, .stop-street, .stop-call) { animation-delay: 1.42s; }
+  .stop--vaassen :is(.stop-logo, .stop-plate, .stop-street, .stop-call) { animation-delay: 1.5s; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .road, .stop-badge, .stop-plate { transition: none; }
+  .region, .stop-badge, .stop-plate { transition: none; }
 }
-@keyframes road-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes map-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes region-draw { from { stroke-dasharray: 1 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1 1; stroke-dashoffset: 0; } }
+@keyframes region-fill { from { fill-opacity: 0; } }
 @keyframes stop-pop { from { opacity: 0; scale: 0.6; } to { opacity: 1; scale: 1; } }
 @keyframes stop-fade { from { opacity: 0; } to { opacity: 1; } }
 

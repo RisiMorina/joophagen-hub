@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verkeersschool Joop Hagen | Deventer en Vaassen</title>
+<meta name="description" content="Verkeersschool Joop Hagen heeft twee vestigingen: kies hier of je in Deventer of in Vaassen wilt lessen.">
+<!-- TODO livegang: deze adressen werken pas als joophagen.nl naar deze site wijst -->
+<link rel="canonical" href="https://joophagen.nl/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="nl_NL">
+<meta property="og:site_name" content="Verkeersschool Joop Hagen">
+<meta property="og:title" content="Verkeersschool Joop Hagen | Deventer en Vaassen">
+<meta property="og:description" content="Verkeersschool Joop Hagen heeft twee vestigingen: kies hier of je in Deventer of in Vaassen wilt lessen.">
+<meta property="og:url" content="https://joophagen.nl/">
+<meta property="og:image" content="https://joophagen.nl/images/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo van Verkeersschool Joop Hagen met een oranje weg die splitst naar Deventer en Vaassen">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#23436B">
+<link rel="icon" type="image/png" href="images/favicon.png">
+<link rel="apple-touch-icon" href="images/favicon.png">
+<link rel="preload" href="fonts/overpass-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/work-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/hub.css">
+
+<!-- Both branches carry the name on the signage, "Verkeersschool Joop Hagen"; the address tells them apart.
+     schema.org has no DrivingSchool type, so they are LocalBusiness.
+     TODO Vaassen: KvK-nummer en openingstijden toevoegen zodra Sabine ze geeft. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "Verkeersschool Joop Hagen",
+  "url": "https://joophagen.nl/",
+  "logo": "https://joophagen.nl/images/logo-joop-hagen.svg",
+  "subOrganization": [
+    {
+      "@type": "LocalBusiness",
+      "name": "Verkeersschool Joop Hagen",
+      "url": "https://deventer.joophagen.nl/",
+      "telephone": "+31570635036",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Hunneperkade 42",
+        "postalCode": "7418 BT",
+        "addressLocality": "Deventer",
+        "addressCountry": "NL"
+      },
+      "identifier": { "@type": "PropertyValue", "propertyID": "KvK", "value": "08114076" }
+    },
+    {
+      "@type": "LocalBusiness",
+      "name": "Verkeersschool Joop Hagen",
+      "url": "https://joophagenvaassen.nl/",
+      "telephone": "+31578571997",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Emsterweg 102",
+        "postalCode": "8171 PK",
+        "addressLocality": "Vaassen",
+        "addressCountry": "NL"
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.4c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.2 1l-2.2 2.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="site-header">
+  <div class="container">
+    <a class="logo" href="./" aria-current="page"><img src="images/logo-joop-hagen-dun.svg" alt="Verkeersschool Joop Hagen" width="759" height="150"></a>
+  </div>
+</header>
+
+<main class="hub">
+  <div class="container hub-grid">
+    <div class="hub-text">
+      <h1>Waar wil je lessen?</h1>
+      <p>Verkeersschool Joop Hagen heeft twee vestigingen.</p>
+    </div>
+
+    <!-- The fork: one road that splits to the two branches. Each stop (badge + place-name plate + street) is the link;
+         the phone link sits under it. Positions: --x/--y in css/hub.css, on the line ends of the svg paths below.
+         Wide drawing from 700px (road from the bottom left, split in the middle), narrow drawing below (top to bottom). -->
+    <div class="fork">
+      <svg class="fork-svg fork-svg--wide" viewBox="0 0 620 360" aria-hidden="true" focusable="false">
+        <path class="road road--deventer" pathLength="1" d="M24 330H262A48 48 0 0 0 310 282V138A48 48 0 0 0 262 90H130"/>
+        <path class="road road--vaassen" pathLength="1" d="M24 330H262A48 48 0 0 0 310 282V138A48 48 0 0 1 358 90H490"/>
+        <circle class="road-start" cx="24" cy="330" r="6"/>
+      </svg>
+      <svg class="fork-svg fork-svg--narrow" viewBox="0 0 343 540" aria-hidden="true" focusable="false">
+        <path class="road road--deventer" pathLength="1" d="M171.5 10V48A36 36 0 0 1 135.5 84H117A28 28 0 0 0 89 112V150"/>
+        <path class="road road--vaassen" pathLength="1" d="M171.5 10V48A36 36 0 0 0 207.5 84H226A28 28 0 0 1 254 112V330"/>
+        <circle class="road-start" cx="171.5" cy="10" r="6"/>
+      </svg>
+
+      <ul class="stops">
+        <li class="stop stop--deventer">
+          <a class="stop-link" href="https://deventer.joophagen.nl">
+            <span class="stop-badge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#i-pin"/></svg></span>
+            <span class="stop-plate">Deventer</span>
+            <span class="stop-street">Hunneperkade 42</span>
+          </a>
+          <a class="stop-call" href="tel:+31570635036">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg>
+            <span><span class="call-label">Bel Deventer</span> <span class="call-number">0570 63 50 36</span></span>
+          </a>
+        </li>
+        <li class="stop stop--vaassen">
+          <a class="stop-link" href="https://joophagenvaassen.nl">
+            <span class="stop-badge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#i-pin"/></svg></span>
+            <span class="stop-plate">Vaassen</span>
+            <span class="stop-street">Emsterweg 102</span>
+          </a>
+          <a class="stop-call" href="tel:+31578571997">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg>
+            <span><span class="call-label">Bel Vaassen</span> <span class="call-number">0578 571 997</span></span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-top">
+    <p class="footer-name">Verkeersschool Joop Hagen</p>
+    <address>Hunneperkade 42<br>7418 BT Deventer</address>
+    <address>Emsterweg 102<br>8171 PK Vaassen</address>
+  </div>
+  <div class="container">
+    <!-- TODO: KvK-nummer van Vaassen toevoegen zodra Sabine het geeft -->
+    <p class="footer-legal">© 2026 Verkeersschool Joop Hagen · KvK Deventer 08114076 · <a href="privacy.html">Privacy</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -4,3 +4,5 @@ screenshots/
 node_modules/
 .DS_Store
 Thumbs.db
+docs/kaart/data/
+__pycache__/

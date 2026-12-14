@@ -1,13 +1,15 @@
 """Step 1 of the map build: download the source data once and write it as RD New GeoJSON.
 
-    python docs/kaart/fetch.py
+    python docs/kaart/fetch.py              all steps
+    python docs/kaart/fetch.py adressen route   only these steps (gemeenten, osm, adressen, route)
 
 Writes docs/kaart/data/*.geojson (git-ignored; only the finished SVG in index.html is committed):
   gemeenten.geojson   CBS/PDOK "Gebiedsindelingen", gemeente_niet_gegeneraliseerd, latest year, in RD (EPSG:28992)
   ijssel.geojson      OpenStreetMap: waterway=river, name=IJssel
   snelwegen.geojson   OpenStreetMap: highway=motorway, ref A1 / A50
   plaatsen.geojson    OpenStreetMap: place nodes of Deventer, Vaassen, Apeldoorn, Epe, Zutphen
-  adressen.geojson    PDOK Locatieserver: the two school addresses
+  adressen.geojson    PDOK Locatieserver: the two school addresses (RD, plus lon/lat for the route)
+  route.geojson       OpenStreetMap through the OSRM demo server: the road from the Vaassen school to the Deventer school
 OpenStreetMap coordinates are converted to RD with rd.py. No third party is contacted at runtime.
 """
 import json
@@ -27,6 +29,7 @@ BBOX_LL = (5.70, 52.05, 6.55, 52.55)   # lon/lat: west, south, east, north
 PDOK_GM = "https://api.pdok.nl/cbs/gebiedsindelingen/ogc/v1/collections/gemeente_niet_gegeneraliseerd/items"
 OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
 LOCATIESERVER = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/free"
+OSRM = "https://router.project-osrm.org/route/v1/driving/"   # the OSRM demo server, OpenStreetMap roads
 ADDRESSES = {"deventer": "Hunneperkade 42, 7418 BT Deventer", "vaassen": "Emsterweg 102, 8171 PK Vaassen"}
 PLACES = ["Deventer", "Vaassen", "Apeldoorn", "Epe", "Zutphen"]
 
@@ -110,17 +113,33 @@ out geom;"""
 def adressen():
     feats = []
     for key, q in ADDRESSES.items():
-        p = {"q": q, "fq": "type:adres", "rows": "1", "fl": "weergavenaam,centroide_rd"}
+        p = {"q": q, "fq": "type:adres", "rows": "1", "fl": "weergavenaam,centroide_rd,centroide_ll"}
         doc = get(LOCATIESERVER + "?" + urllib.parse.urlencode(p))["response"]["docs"][0]
         x, y = map(float, doc["centroide_rd"][6:-1].split())
+        lon, lat = map(float, doc["centroide_ll"][6:-1].split())
         print("adres", key, doc["weergavenaam"], round(x), round(y))
         feats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [x, y]},
-                      "properties": {"school": key, "adres": doc["weergavenaam"]}})
+                      "properties": {"school": key, "adres": doc["weergavenaam"], "lon": lon, "lat": lat}})
     write("adressen.geojson", fc(feats))
 
 
+def route():
+    """The road from the Vaassen school to the Deventer school, as OSRM finds it on OpenStreetMap:
+    Emsterweg, the A50 south, the A1 east, then through Deventer to the Hunneperkade."""
+    ll = {f["properties"]["school"]: f["properties"] for f in
+          json.loads((DATA / "adressen.geojson").read_text(encoding="utf-8"))["features"]}
+    pts = ";".join(f'{ll[k]["lon"]:.6f},{ll[k]["lat"]:.6f}' for k in ("vaassen", "deventer"))
+    d = get(OSRM + pts + "?overview=full&geometries=geojson&steps=false")
+    r = d["routes"][0]
+    print("route:", r["legs"][0].get("summary"), len(r["geometry"]["coordinates"]), "points")
+    line = [list(wgs84_to_rd(lat, lon)) for lon, lat in r["geometry"]["coordinates"]]
+    write("route.geojson", fc([{"type": "Feature", "geometry": {"type": "LineString", "coordinates": line},
+                                "properties": {"van": "vaassen", "naar": "deventer"}}]))
+
+
+STEPS = {"gemeenten": gemeenten, "osm": osm, "adressen": adressen, "route": route}
+
 if __name__ == "__main__":
     DATA.mkdir(exist_ok=True)
-    gemeenten()
-    osm()
-    adressen()
+    for name in sys.argv[1:] or list(STEPS):
+        STEPS[name]()

@@ -4,8 +4,8 @@
     python docs/kaart/build.py    (needs Node for npx mapshaper)
 
 Writes the generated part of the map between the "kaart:begin" and "kaart:end" marks in index.html
-(the svg geometry, the town names and road shields) and css/hub.css (the badge positions),
-and the share-image map in docs/og-image.html. Never edit between the marks; change this script.
+(the svg geometry with the route of the car, the town names and road shields) and css/hub.css (the size of the
+view and the badge positions), and the share-image map in docs/og-image.html (without the route). Never edit between the marks; change this script.
 
 Projection: RD New (EPSG:28992) throughout. The view is fixed in RD metres (VIEW); one svg unit is UNIT metres,
 so the svg is a plain scaled copy of RD with y flipped. Everything placed over the map (badges, town names,
@@ -21,8 +21,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 DATA = HERE / "data"
 
-# The view: both municipalities with a little room around them (RD metres: west, south, east, north).
-VIEW = (184800, 469200, 223600, 490700)
+# The view (RD metres: west, south, east, north): both municipalities with a little room around them, and to the
+# south the A50/A1 junction, where the route of the car dips 2.5 km below Deventer (lowest point 467.7 km).
+VIEW = (184800, 467500, 223600, 490400)
 UNIT = 20                       # metres per svg unit
 # The share image: wider, to fill its 1200 x 520 map area (the same 2.31 : 1).
 OG_VIEW = (179000, 469000, 229770, 491000)
@@ -89,6 +90,7 @@ def simplify():
               "-o data/gemeenten-s.geojson precision=1 force")
     mapshaper("-i data/gemeenten-s.geojson", "-lines", "-clip", bbox, "-o data/grenzen-s.geojson precision=1 force")
     mapshaper("-i data/lijnen.geojson", "-clip", bbox, "-simplify", SIMPLIFY, "-o data/lijnen-s.geojson precision=1 force")
+    mapshaper("-i data/route.geojson", "-simplify", SIMPLIFY, "-o data/route-s.geojson precision=1 force")
 
 
 class View:
@@ -163,21 +165,32 @@ def geometry(view):
         "roads": view.path([c for r in roads.values() for c in r]),
         "deventer": view.path(rings(gm["Deventer"]), close=True),
         "epe": view.path(rings(gm["Epe"]), close=True),
+        "route": view.path([c for f in load("route-s.geojson")["features"] for c in parts(f["geometry"])]),
         "roads_raw": roads,
     }
 
 
-def svg_inner(view, g, indent):
+def svg_inner(view, g, indent, route=False):
     i = " " * indent
-    return "\n".join([
+    # The route of the car (page only): a white edge under the outlines (it takes the motorway's line away where the car
+    # drove, so the dots show there too), the dotted line on top, and a copy in a mask that js/map-car.js uncovers behind the car.
+    car = [
+        f'{i}<defs>',
+        f'{i}  <mask id="map-route-reveal" maskUnits="userSpaceOnUse" x="0" y="0" width="{view.W}" height="{view.H}">',
+        f'{i}    <path class="map-route-mask" pathLength="1" d="{g["route"]}"/>',
+        f'{i}  </mask>',
+        f'{i}</defs>',
+    ] if route else []
+    return "\n".join(car + [
         f'{i}<g class="map-base">',
         f'{i}  <path class="map-water" d="{g["water"]}"/>',
         f'{i}  <path class="map-borders" d="{g["borders"]}"/>',
         f'{i}  <path class="map-roads" d="{g["roads"]}"/>',
         f'{i}</g>',
+    ] + ([f'{i}<path class="map-route-edge" d="{g["route"]}"/>'] if route else []) + [
         f'{i}<path class="region region--deventer" pathLength="1" d="{g["deventer"]}"/>',
         f'{i}<path class="region region--epe" pathLength="1" d="{g["epe"]}"/>',
-    ])
+    ] + ([f'{i}<path class="map-route" d="{g["route"]}"/>'] if route else []))
 
 
 def labels(view, g, indent):
@@ -202,9 +215,9 @@ def labels(view, g, indent):
     return "\n".join(out)
 
 
-def badge_css(view):
+def badge_css(view, page=False):
     adr = {f["properties"]["school"]: f["geometry"]["coordinates"] for f in load("adressen.geojson")["features"]}
-    out = []
+    out = [f".map {{ --vbw: {view.W}; --vbh: {view.H}; --ratio: {view.W / view.H:.4f}; }}"] if page else []
     for school in ["deventer", "vaassen"]:
         x, y = view.pct(adr[school])
         out.append(f".stop--{school} {{ --bx: {x}; --by: {y}; }}")
@@ -232,9 +245,9 @@ def main():
     index = ROOT / "index.html"
     replace_between(index, "<!-- kaart:begin svg -->", "        <!-- kaart:end svg -->",
                     f'        <svg class="map-svg" viewBox="0 0 {view.W} {view.H}" aria-hidden="true" focusable="false">\n'
-                    + svg_inner(view, g, 10) + "\n        </svg>")
+                    + svg_inner(view, g, 10, route=True) + "\n        </svg>")
     replace_between(index, "<!-- kaart:begin labels -->", "        <!-- kaart:end labels -->", labels(view, g, 8))
-    replace_between(ROOT / "css" / "hub.css", "/* kaart:begin badges */", "/* kaart:end badges */", badge_css(view))
+    replace_between(ROOT / "css" / "hub.css", "/* kaart:begin badges */", "/* kaart:end badges */", badge_css(view, page=True))
     og = ROOT / "docs" / "og-image.html"
     if "kaart:begin" in og.read_text(encoding="utf-8"):
         ov = View(OG_VIEW)
@@ -242,7 +255,7 @@ def main():
         replace_between(og, "<!-- kaart:begin svg -->", "  <!-- kaart:end svg -->",
                         f'  <svg class="map-svg" viewBox="0 0 {ov.W} {ov.H}">\n' + svg_inner(ov, og_g, 4) + "\n  </svg>")
         replace_between(og, "/* kaart:begin badges */", "  /* kaart:end badges */", "  " + badge_css(ov).replace("\n", "\n  "))
-    size = sum(len(v) for k, v in g.items() if k != "roads_raw")
+    size = sum(len(v) for k, v in g.items() if k != "roads_raw") + 2 * len(g["route"])   # the route is in three times
     print(f"svg path data: {size / 1024:.1f} KB")
 
 

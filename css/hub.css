@@ -124,7 +124,6 @@ img, svg { display: block; max-width: 100%; }
 /* .map is the query container: everything on the map is placed in percent of its width (cqw) or of the
    map box, so it stays on the same spot of the area at every size. The svg is RD New scaled, see docs/kaart. */
 .map {
-  --ratio: 1.8047;          /* the view in docs/kaart/build.py: 1940 x 1075 svg units */
   position: relative;
   container-type: inline-size;
   display: flex;
@@ -133,7 +132,7 @@ img, svg { display: block; max-width: 100%; }
   max-width: 800px;   /* with the stops under it: small enough that they come up on a landscape tablet */
   justify-self: center;
 }
-.map-box { position: relative; aspect-ratio: 1940 / 1075; }
+.map-box { position: relative; aspect-ratio: var(--vbw) / var(--vbh); }   /* --vbw, --vbh, --ratio: the view, written by build.py (below) */
 .map-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }   /* lines stop at the edge of the view */
 .map-svg path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 
@@ -150,6 +149,33 @@ img, svg { display: block; max-width: 100%; }
 }
 .map-svg .region--deventer { fill: var(--orange); stroke: var(--orange); }
 .map-svg .region--epe { fill: var(--red); stroke: var(--red); }
+
+/* The road the car drives, from the Vaassen school to the Deventer school: a quiet dotted ink line under the badges.
+   Most of it runs on the A50 and the A1, so a white edge under the outlines takes the motorway's line away there and
+   the dots show (the outlines still cross it whole). js/map-car.js uncovers both behind the car through the mask copy
+   (pathLength 1, so the offset is a fraction of the road); the mask's width is in svg units, wider on small maps, so it
+   always covers the 4px edge. */
+.map-svg .map-route { stroke: var(--ink); stroke-width: 2px; stroke-dasharray: 1 6; }
+.map-svg .map-route-edge { stroke: var(--paper); stroke-width: 4px; }
+.map-svg .map-route-mask { stroke: #fff; stroke-width: 14; stroke-dasharray: 1 1; stroke-dashoffset: 1; vector-effect: none; }
+@container (max-width: 699px) { .map-svg .map-route-mask { stroke-width: 26; } }
+
+/* The car of the Deventer hero (the drawing of joophagen-website's js/hero-intro.js, with its colours). js/map-car.js
+   shows it and places it: its pivot (50% 94%) is the bottom middle of the wheels, which stands on the road.
+   It is under the badges and labels in the page order, so it never covers them. */
+.map { --car-w: 34px; }
+.map-car { position: absolute; left: 0; top: 0; width: var(--car-w); aspect-ratio: 112 / 59; pointer-events: none; transform-origin: 50% 94%; will-change: transform; }
+.map-car[hidden] { display: none; }
+.map-car-turn { width: 100%; height: 100%; transform-origin: 50% 94%; }
+.map--parked .map-car-turn { transition: transform 0.45s cubic-bezier(.65, 0, .35, 1); }   /* turning to face a stop */
+.map-car svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.map-car-body { fill: #fff; stroke: var(--navy); stroke-width: 4.2; stroke-linejoin: round; stroke-linecap: round; }
+.map-car-glass { fill: rgba(35, 67, 107, 0.12); stroke: var(--navy); stroke-width: 3; stroke-linejoin: round; }   /* navy at 12% */
+.map-car-light { fill: none; stroke: var(--navy); stroke-width: 3.4; stroke-linecap: round; }
+.map-car-sign { fill: var(--orange); stroke: var(--navy); stroke-width: 3; }
+.map-car-l { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.map-car-wheel { fill: var(--navy); }
+.map-car-hub { fill: #fff; }
 
 /* Pointing at a stop: its municipality fills a little more and its outline thickens; the other one steps back. */
 .map:has(.stop--deventer:is(:hover, :focus-within)) .region--deventer,
@@ -220,8 +246,9 @@ img, svg { display: block; max-width: 100%; }
 }
 /* Badge positions: the school's address in percent of the view (written by docs/kaart/build.py). */
 /* kaart:begin badges */
-.stop--deventer { --bx: 61.89; --by: 76.84; }
-.stop--vaassen { --bx: 26.97; --by: 53.61; }
+.map { --vbw: 1940; --vbh: 1145; --ratio: 1.6943; }
+.stop--deventer { --bx: 61.89; --by: 70.83; }
+.stop--vaassen { --bx: 26.97; --by: 49.02; }
 /* kaart:end badges */
 
 /* Narrow (below 1100px): only the badges stand on the map; the rest of each stop sits under it,
@@ -323,6 +350,7 @@ img, svg { display: block; max-width: 100%; }
 .stop-call:focus-visible { outline: 3px solid var(--ink); outline-offset: 0; }
 
 @media (min-width: 700px) {
+  .map { --car-w: 40px; }
   .stop { --badge: 48px; --logo-slot: 40px; --logo-h: 32px; }
   .stop--vaassen { --logo-h: 40px; }
   .stop-plate { font-size: 1.4rem; }
@@ -334,7 +362,9 @@ img, svg { display: block; max-width: 100%; }
    --dx is the gap from the badge centre to the block, --dy the block's top relative to the badge centre
    (scanned at every width from 1100px: the place with the most room to the outline; see CLAUDE.md). */
 @media (min-width: 1100px) {
-  .map { max-width: none; }
+  .hub { padding-top: clamp(20px, 2.5vh, 56px); }   /* the map reaches the A50/A1 junction now: keep it on one 1440 x 900 screen */
+  .hub-grid { gap: clamp(16px, 2.4vh, 28px); }
+  .map { max-width: none; --car-w: 46px; }
   .hub-text { text-align: left; }
   .hub-text h1 { font-size: 3.2rem; margin-bottom: 0.2em; }
   .stops {
@@ -342,7 +372,7 @@ img, svg { display: block; max-width: 100%; }
     left: 0;
     top: 0;
     width: 100%;
-    aspect-ratio: 1940 / 1075;
+    aspect-ratio: var(--vbw) / var(--vbh);
     margin: 0;
     display: block;
   }
@@ -396,9 +426,12 @@ img, svg { display: block; max-width: 100%; }
   .stop--vaassen .stop-badge { animation-delay: 1.38s; }
   .stop--deventer :is(.stop-logo, .stop-plate, .stop-street, .stop-call) { animation-delay: 1.42s; }
   .stop--vaassen :is(.stop-logo, .stop-plate, .stop-street, .stop-call) { animation-delay: 1.5s; }
+  /* Without the script the route simply shows once the drive would have ended; with it, the script uncovers it. */
+  .map-route, .map-route-edge { animation: map-fade 0.5s ease-out 5.6s backwards; }
+  .map--drive :is(.map-route, .map-route-edge) { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .region, .stop-badge, .stop-plate { transition: none; }
+  .region, .stop-badge, .stop-plate, .map--parked .map-car-turn { transition: none; }
 }
 @keyframes map-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes region-draw { from { stroke-dasharray: 1 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1 1; stroke-dashoffset: 0; } }

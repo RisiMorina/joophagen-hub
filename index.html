@@ -16,17 +16,19 @@
 <meta property="og:image" content="https://joophagen.nl/images/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Logo van Verkeersschool Joop Hagen met een oranje weg die splitst naar Deventer en Vaassen">
+<meta property="og:image:alt" content="Verkeersschool Joop Hagen: een weg die splitst naar Deventer (oranje) en Vaassen (rood)">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#23436B">
-<link rel="icon" type="image/png" href="images/favicon.png">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="images/favicon.png">
 <link rel="apple-touch-icon" href="images/favicon.png">
 <link rel="preload" href="fonts/overpass-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/work-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/hub.css">
 
 <!-- Both branches carry the name on the signage, "Verkeersschool Joop Hagen"; the address tells them apart.
-     schema.org has no DrivingSchool type, so they are LocalBusiness.
+     schema.org has no DrivingSchool type, so they are LocalBusiness. Each branch has its own logo;
+     the Organization (the two together) has none, because neither logo stands for both.
      TODO Vaassen: KvK-nummer en openingstijden toevoegen zodra Sabine ze geeft. -->
 <script type="application/ld+json">
 {
@@ -34,12 +36,12 @@
   "@type": "Organization",
   "name": "Verkeersschool Joop Hagen",
   "url": "https://joophagen.nl/",
-  "logo": "https://joophagen.nl/images/logo-joop-hagen.svg",
   "subOrganization": [
     {
       "@type": "LocalBusiness",
       "name": "Verkeersschool Joop Hagen",
       "url": "https://deventer.joophagen.nl/",
+      "logo": "https://joophagen.nl/images/logo-deventer-donker.svg",
       "telephone": "+31570635036",
       "address": {
         "@type": "PostalAddress",
@@ -54,6 +56,7 @@
       "@type": "LocalBusiness",
       "name": "Verkeersschool Joop Hagen",
       "url": "https://joophagenvaassen.nl/",
+      "logo": "https://joophagen.nl/images/logo-vaassen.png",
       "telephone": "+31578571997",
       "address": {
         "@type": "PostalAddress",
@@ -76,7 +79,7 @@
 
 <header class="site-header">
   <div class="container">
-    <a class="logo" href="./" aria-current="page"><img src="images/logo-joop-hagen-dun.svg" alt="Verkeersschool Joop Hagen" width="759" height="150"></a>
+    <a class="site-name" href="./" aria-current="page">Verkeersschool Joop Hagen</a>
   </div>
 </header>
 
@@ -87,18 +90,28 @@
       <p>Verkeersschool Joop Hagen heeft twee vestigingen.</p>
     </div>
 
-    <!-- The fork: one road that splits to the two branches. Each stop (badge + place-name plate + street) is the link;
-         the phone link sits under it. Positions: --x/--y in css/hub.css, on the line ends of the svg paths below.
-         Wide drawing from 700px (road from the bottom left, split in the middle), narrow drawing below (top to bottom). -->
+    <!-- The fork: one road that splits to the two branches. Each stop (badge + branch logo + place-name plate + street)
+         is the link; the phone link sits under it. Positions: --x/--y in css/hub.css, on the line ends of the svg paths below.
+         Wide drawing from 700px (road from the bottom left, split in the middle), narrow drawing below (top to bottom).
+         Three paths per drawing: the shared trunk (ink) up to the split, then each branch in its own colour from the split.
+         pathLength and --dash keep the three in step, so it draws as one line: see "Entrance" in css/hub.css.
+         Each branch is clipped to its own side of the split, so where the two leave the trunk together
+         the line is half orange, half red instead of one colour lying on top of the other. -->
     <div class="fork">
       <svg class="fork-svg fork-svg--wide" viewBox="0 0 620 360" aria-hidden="true" focusable="false">
-        <path class="road road--deventer" pathLength="1" d="M24 330H262A48 48 0 0 0 310 282V138A48 48 0 0 0 262 90H130"/>
-        <path class="road road--vaassen" pathLength="1" d="M24 330H262A48 48 0 0 0 310 282V138A48 48 0 0 1 358 90H490"/>
+        <clipPath id="side-w-deventer"><rect x="-40" y="-40" width="350" height="440"/></clipPath>
+        <clipPath id="side-w-vaassen"><rect x="310" y="-40" width="350" height="440"/></clipPath>
+        <path class="road road--deventer" clip-path="url(#side-w-deventer)" pathLength="0.312" style="--dash: 0.312" d="M310 138A48 48 0 0 0 262 90H130"/>
+        <path class="road road--vaassen" clip-path="url(#side-w-vaassen)" pathLength="0.312" style="--dash: 0.312" d="M310 138A48 48 0 0 1 358 90H490"/>
+        <path class="road road--trunk" pathLength="0.688" d="M24 330H262A48 48 0 0 0 310 282V138"/>
         <circle class="road-start" cx="24" cy="330" r="6"/>
       </svg>
       <svg class="fork-svg fork-svg--narrow" viewBox="0 0 343 540" aria-hidden="true" focusable="false">
-        <path class="road road--deventer" pathLength="1" d="M171.5 10V48A36 36 0 0 1 135.5 84H117A28 28 0 0 0 89 112V150"/>
-        <path class="road road--vaassen" pathLength="1" d="M171.5 10V48A36 36 0 0 0 207.5 84H226A28 28 0 0 1 254 112V330"/>
+        <clipPath id="side-n-deventer"><rect x="-40" y="-40" width="211.5" height="620"/></clipPath>
+        <clipPath id="side-n-vaassen"><rect x="171.5" y="-40" width="211.5" height="620"/></clipPath>
+        <path class="road road--deventer" clip-path="url(#side-n-deventer)" pathLength="0.8052" style="--dash: 0.8052" d="M171.5 48A36 36 0 0 1 135.5 84H117A28 28 0 0 0 89 112V150"/>
+        <path class="road road--vaassen" clip-path="url(#side-n-vaassen)" pathLength="0.8987" style="--dash: 0.8987" d="M171.5 48A36 36 0 0 0 207.5 84H226A28 28 0 0 1 254 112V330"/>
+        <path class="road road--trunk" pathLength="0.1013" d="M171.5 10V48"/>
         <circle class="road-start" cx="171.5" cy="10" r="6"/>
       </svg>
 
@@ -106,6 +119,7 @@
         <li class="stop stop--deventer">
           <a class="stop-link" href="https://deventer.joophagen.nl">
             <span class="stop-badge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#i-pin"/></svg></span>
+            <img class="stop-logo" src="images/logo-deventer-donker.svg" alt="" width="759" height="150">
             <span class="stop-plate">Deventer</span>
             <span class="stop-street">Hunneperkade 42</span>
           </a>
@@ -117,6 +131,7 @@
         <li class="stop stop--vaassen">
           <a class="stop-link" href="https://joophagenvaassen.nl">
             <span class="stop-badge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#i-pin"/></svg></span>
+            <img class="stop-logo" src="images/logo-vaassen-240.webp" srcset="images/logo-vaassen-240.webp 240w, images/logo-vaassen.webp 400w" sizes="(min-width: 1280px) 118px, (min-width: 700px) 108px, 89px" alt="" width="400" height="163">
             <span class="stop-plate">Vaassen</span>
             <span class="stop-street">Emsterweg 102</span>
           </a>

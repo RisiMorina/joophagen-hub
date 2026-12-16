@@ -357,16 +357,17 @@ img, svg { display: block; max-width: 100%; }
   .stops { margin-top: 22px; }
 }
 
-/* Wide (from 1100px): the question left-aligned over the map, and every stop stands on the map,
-   beside its badge on the side away from the other school, inside its own municipality.
-   --dx is the gap from the badge centre to the block, --dy the block's top relative to the badge centre
-   (scanned at every width from 1100px: the place with the most room to the outline; see CLAUDE.md). */
+/* Wide (from 1100px): the question centred over the map, the map 920px wide and centred (Sabine, 16 December 2026:
+   the page was too big; it was the full 1112px), and every stop stands on the map, beside its badge on the side away
+   from the other school, inside its own municipality. The map is 920px at every width from 1100px, so one scan holds
+   for all of them. At this size the Vaassen block only fits inside Epe a step smaller: the badge keeps its tablet
+   size, the logos and plates take their phone sizes, the street and phone link 0.85rem. --gap is the distance from the badge centre to the block, --dy the block's top
+   relative to the badge centre (the place with the most room to the outline; see CLAUDE.md). */
 @media (min-width: 1100px) {
-  .hub { padding-top: clamp(20px, 2.5vh, 56px); }   /* the map reaches the A50/A1 junction now: keep it on one 1440 x 900 screen */
+  .hub { padding-top: clamp(20px, 2.5vh, 56px); padding-bottom: clamp(20px, 3vh, 40px); }
   .hub-grid { gap: clamp(16px, 2.4vh, 28px); }
-  .map { max-width: none; --car-w: 46px; }
-  .hub-text { text-align: left; }
-  .hub-text h1 { font-size: 3.2rem; margin-bottom: 0.2em; }
+  .map { max-width: 920px; }
+  .hub-text h1 { font-size: 2.6rem; margin-bottom: 0.2em; }
   .stops {
     position: absolute;
     left: 0;
@@ -377,20 +378,23 @@ img, svg { display: block; max-width: 100%; }
     display: block;
   }
   .stop {
-    --badge: 56px;
-    --gap: 36px;
+    --gap: 32px;
+    --logo-slot: 34px;
+    --logo-h: 28px;
     position: absolute;
     top: calc(var(--by) * 1% + var(--dy));
     width: max-content;
   }
-  .stop--deventer { --dy: -120px; left: calc(var(--bx) * 1% + var(--gap)); align-items: flex-start; text-align: left; }
-  .stop--vaassen  { --dy: -98px; right: calc((100 - var(--bx)) * 1% + var(--gap)); align-items: flex-end; text-align: right; }
+  .stop--deventer { --dy: -110px; left: calc(var(--bx) * 1% + var(--gap)); align-items: flex-start; text-align: left; }
+  .stop--vaassen  { --dy: -86px; --logo-h: 34px; right: calc((100 - var(--bx)) * 1% + var(--gap)); align-items: flex-end; text-align: right; }
+  .stop-plate { font-size: 1.2rem; }
+  .stop-street, .stop-call { font-size: 0.85rem; }
   /* the li is now the badge's containing block: put the badge back on the address */
   .stop-badge { top: calc(-1 * var(--dy) - var(--badge) / 2); }
   .stop--deventer .stop-badge { left: calc(-1 * var(--gap) - var(--badge) / 2); }
   .stop--vaassen .stop-badge { left: calc(100% + var(--gap) - var(--badge) / 2); }
   .stop-call { margin-top: 2px; }
-  .stop--vaassen .stop-call { flex-direction: row-reverse; text-align: right; padding: 4px 2px 4px 8px; }
+  .stop--vaassen .stop-call { flex-direction: row-reverse; text-align: right; padding: 4px 2px; }
   .stop--deventer .stop-call { padding-left: 2px; }
 }
 

@@ -1,24 +1,23 @@
 // Label placement scan: eval(await (await fetch("/docs/kaart/scan-labels.js")).text()) at a width from 1100px.
-// For each stop, the clearance (px) between its label block and its own outline for --dy from -170 to -20px; X = crosses.
-// Pick --dy in css/hub.css where the smallest width (1100px) still has room, and check the widest (1440px) too.
+// From 1100px each stop's label block stands beside the map (Vaassen left, Deventer right), level with its badge.
+// For each stop and --dy from -170 to -20px: the room (px) above and below the block within the map's height
+// (top/bottom), and "|" when the badge centre is level with the block. X = the block hangs past the map's top or
+// bottom. Pick --dy in css/hub.css where both stops are level with their badge and keep room at 1100 and 1440px.
 (() => {
   const st = document.createElement('style'); st.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}'; document.head.append(st);
   const R = el => el.getBoundingClientRect();
-  const svg = document.querySelector('.map-svg'), box = R(svg), vb = svg.viewBox.baseVal;
-  const res = {};
-  for (const [k, cls] of [['deventer', '.region--deventer'], ['vaassen', '.region--epe']]) {
-    const path = svg.querySelector(cls), L = path.getTotalLength(), pts = [];
-    for (let i = 0; i < 1500; i++) { const p = path.getPointAtLength(i / 1500 * L); pts.push({ x: box.left + p.x / vb.width * box.width, y: box.top + p.y / vb.height * box.height }); }
-    const toSvg = (x, y) => { const p = svg.createSVGPoint(); p.x = (x - box.left) / box.width * vb.width; p.y = (y - box.top) / box.height * vb.height; return p; };
+  const box = R(document.querySelector('.map-svg'));
+  const res = { map: [Math.round(box.width), Math.round(box.height)] };
+  for (const k of ['deventer', 'vaassen']) {
     const li = document.querySelector('.stop--' + k), row = [];
-    for (let dy = -170; dy <= -20; dy += 6) {
+    if (getComputedStyle(li).position !== 'absolute') { res[k] = 'labels are below the map at this width'; continue; }
+    for (let dy = -170; dy <= -20; dy += 10) {
       li.style.setProperty('--dy', dy + 'px');
       const parts = [...li.querySelectorAll('.stop-logo, .stop-plate, .stop-street, .stop-call')].map(R);
-      const b = { left: Math.min(...parts.map(r => r.left)), right: Math.max(...parts.map(r => r.right)), top: Math.min(...parts.map(r => r.top)), bottom: Math.max(...parts.map(r => r.bottom)) };
-      let inside = true;
-      for (let t = 0; t <= 1; t += 0.05) for (const [x, y] of [[b.left + t * (b.right - b.left), b.top], [b.left + t * (b.right - b.left), b.bottom], [b.left, b.top + t * (b.bottom - b.top)], [b.right, b.top + t * (b.bottom - b.top)]]) if (!path.isPointInFill(toSvg(x, y))) inside = false;
-      const d = Math.min(...pts.map(p => Math.hypot(Math.max(b.left - p.x, 0, p.x - b.right), Math.max(b.top - p.y, 0, p.y - b.bottom))));
-      row.push(dy + ':' + (inside ? d.toFixed(0) : 'X'));
+      const top = Math.min(...parts.map(r => r.top)), bottom = Math.max(...parts.map(r => r.bottom));
+      const b = R(li.querySelector('.stop-badge')), cy = (b.top + b.bottom) / 2;
+      const up = top - box.top, down = box.bottom - bottom;
+      row.push(dy + ':' + (up < 0 || down < 0 ? 'X' : Math.round(up) + '/' + Math.round(down)) + (top <= cy && cy <= bottom ? '|' : ''));
     }
     li.style.removeProperty('--dy');
     res[k] = row.join(' ');

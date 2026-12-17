@@ -192,13 +192,16 @@ img, svg { display: block; max-width: 100%; }
   font-size: 0.8rem;
   line-height: 1;
   color: var(--text-soft);
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 4px #fff;   /* a white halo: names stay readable where they cross a line */
   translate: -4px -50%;
 }
 .map-town::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #9A9898; flex: none; }
 .map-town--l { flex-direction: row-reverse; translate: calc(-100% + 4px) -50%; }
-/* Zutphen lies south of the view: its name stands on the bottom edge, straight above the town, pointing down. */
-.map-town--edge { flex-direction: row-reverse; translate: -50% calc(-100% - 6px); }
-.map-town--edge::before { width: 6px; height: 6px; border-radius: 0; background: none; border: solid #9A9898; border-width: 0 1.5px 1.5px 0; rotate: 45deg; translate: 0 -2px; }
+.map-town--t { flex-direction: column-reverse; gap: 3px; translate: -50% calc(-100% + 3.5px); }   /* name above the dot */
+/* Deventer's places (Sabine, 17 December 2026): an orange dot each, the name where it fits (build.py decides).
+   A place further out, where Deventer also comes but that is not in the area, gets a ring round its dot. */
+.map-town--les::before { background: var(--orange); }
+.map-town--ring::before { width: 6px; height: 6px; margin: 0.5px; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--orange); }
 .map-shield {
   translate: -50% -50%;
   padding: 3px 5px 2px;
@@ -246,9 +249,9 @@ img, svg { display: block; max-width: 100%; }
 }
 /* Badge positions: the school's address in percent of the view (written by docs/kaart/build.py). */
 /* kaart:begin badges */
-.map { --vbw: 1940; --vbh: 1145; --ratio: 1.6943; }
-.stop--deventer { --bx: 61.89; --by: 70.83; }
-.stop--vaassen { --bx: 26.97; --by: 49.02; }
+.map { --vbw: 1950; --vbh: 1600; --ratio: 1.2188; }
+.stop--deventer { --bx: 61.06; --by: 51.0; }
+.stop--vaassen { --bx: 26.32; --by: 35.39; }
 /* kaart:end badges */
 
 /* Narrow (below 1100px): only the badges stand on the map; the rest of each stop sits under it,
@@ -357,16 +360,18 @@ img, svg { display: block; max-width: 100%; }
   .stops { margin-top: 22px; }
 }
 
-/* Wide (from 1100px): the question left-aligned over the map, and every stop stands on the map,
-   beside its badge on the side away from the other school, inside its own municipality.
-   --dx is the gap from the badge centre to the block, --dy the block's top relative to the badge centre
-   (scanned at every width from 1100px: the place with the most room to the outline; see CLAUDE.md). */
+/* Wide (from 1100px): the question centred over the map, and the map centred under it, as large as the screen's height
+   allows (Sabine, 16 December 2026: the page was too big): the heading, the map, its caption and the top of the footer
+   fit on one screen (288px is the header, heading, caption and spacing, plus a strip of footer). Each stop's label
+   block stands BESIDE the map on its school's side, Vaassen left (west) and Deventer right (east), level with its
+   badge, which stays on the address. Since the lesson area (17 December 2026) the map is full of Deventer's places,
+   and a block on the map would cover some of them. 440px leaves room for both blocks and the page's padding.
+   --side is the gap between the map and a block, --dy the block's top relative to the badge centre. */
 @media (min-width: 1100px) {
-  .hub { padding-top: clamp(20px, 2.5vh, 56px); }   /* the map reaches the A50/A1 junction now: keep it on one 1440 x 900 screen */
+  .hub { padding-top: clamp(20px, 2.5vh, 56px); padding-bottom: clamp(20px, 3vh, 40px); }
   .hub-grid { gap: clamp(16px, 2.4vh, 28px); }
-  .map { max-width: none; --car-w: 46px; }
-  .hub-text { text-align: left; }
-  .hub-text h1 { font-size: 3.2rem; margin-bottom: 0.2em; }
+  .map { max-width: min(760px, calc(100vw - 440px), calc((100vh - 288px) * var(--ratio))); }
+  .hub-text h1 { font-size: 2.6rem; margin-bottom: 0.2em; }
   .stops {
     position: absolute;
     left: 0;
@@ -377,18 +382,18 @@ img, svg { display: block; max-width: 100%; }
     display: block;
   }
   .stop {
-    --badge: 56px;
-    --gap: 36px;
+    --side: 28px;
+    --dy: -80px;
     position: absolute;
     top: calc(var(--by) * 1% + var(--dy));
     width: max-content;
   }
-  .stop--deventer { --dy: -120px; left: calc(var(--bx) * 1% + var(--gap)); align-items: flex-start; text-align: left; }
-  .stop--vaassen  { --dy: -98px; right: calc((100 - var(--bx)) * 1% + var(--gap)); align-items: flex-end; text-align: right; }
-  /* the li is now the badge's containing block: put the badge back on the address */
+  .stop--deventer { left: calc(100% + var(--side)); align-items: flex-start; text-align: left; }
+  .stop--vaassen  { right: calc(100% + var(--side)); align-items: flex-end; text-align: right; }
+  /* the li is now the badge's containing block: put the badge back on the address (1cqw is 1% of the map) */
   .stop-badge { top: calc(-1 * var(--dy) - var(--badge) / 2); }
-  .stop--deventer .stop-badge { left: calc(-1 * var(--gap) - var(--badge) / 2); }
-  .stop--vaassen .stop-badge { left: calc(100% + var(--gap) - var(--badge) / 2); }
+  .stop--deventer .stop-badge { left: calc(var(--bx) * 1cqw - 100cqw - var(--side) - var(--badge) / 2); }
+  .stop--vaassen .stop-badge { left: calc(100% + var(--side) + var(--bx) * 1cqw - var(--badge) / 2); }
   .stop-call { margin-top: 2px; }
   .stop--vaassen .stop-call { flex-direction: row-reverse; text-align: right; padding: 4px 2px 4px 8px; }
   .stop--deventer .stop-call { padding-left: 2px; }
@@ -405,7 +410,7 @@ img, svg { display: block; max-width: 100%; }
   .map-water { stroke-width: 4px; }
   .map-town { font-size: 0.72rem; }
   .map-shield { font-size: 0.62rem; padding: 2px 4px 1px; }
-  .map-town--edge { display: none; }   /* the phone map is cropped to the two municipalities: no room for a pointer to Zutphen */
+  .map-town--les:not(.map-town--keep) .map-town-name { display: none; }   /* phones: only the dots, and Zutphen's name */
   .stop-call { gap: 6px; padding: 4px 6px 4px 2px; font-size: 0.85rem; }
   .stop-call svg { width: 20px; height: 20px; }
 }

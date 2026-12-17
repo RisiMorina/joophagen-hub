@@ -1,7 +1,7 @@
 """Step 2 of the map build: simplify the downloaded data with mapshaper and write the map into the pages.
 
     python docs/kaart/fetch.py    (once: downloads into docs/kaart/data/, git-ignored)
-    python docs/kaart/build.py    (needs Node for npx mapshaper)
+    python docs/kaart/build.py    (needs Node for npx mapshaper, and shapely: pip install shapely)
 
 Writes the generated part of the map between the "kaart:begin" and "kaart:end" marks in index.html
 (the svg geometry with the route of the car, the town names and road shields) and css/hub.css (the size of the
@@ -21,15 +21,38 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 DATA = HERE / "data"
 
-# The view (RD metres: west, south, east, north): both municipalities with a little room around them, and to the
-# south the A50/A1 junction, where the route of the car dips 2.5 km below Deventer (lowest point 467.7 km).
-VIEW = (184800, 467500, 223600, 490400)
+# The view (RD metres: west, south, east, north): gemeente Epe whole, and Deventer's lesson area with room around it
+# (since 17 December 2026 it reaches Zutphen in the south and Nieuw Heeten in the east; the area ends 1.6 km above the
+# bottom edge and 1.7 km before the right one). The route of the car dips to 467.7 km, well inside.
+VIEW = (185000, 458500, 224000, 490500)
 UNIT = 20                       # metres per svg unit
 # The share image: wider, to fill its 1200 x 520 map area (the same 2.31 : 1).
-OG_VIEW = (179000, 469000, 229770, 491000)
+OG_VIEW = (168500, 459000, 240000, 490000)
 
-NEIGHBOURS = ["Deventer", "Epe", "Apeldoorn", "Voorst", "Olst-Wijhe", "Heerde", "Raalte", "Lochem", "Rijssen-Holten"]
+NEIGHBOURS = ["Deventer", "Epe", "Apeldoorn", "Voorst", "Olst-Wijhe", "Heerde", "Raalte", "Lochem", "Rijssen-Holten",
+              "Zutphen", "Brummen"]
 SIMPLIFY = "interval=40"        # metres; finer than one screen pixel at the widest map (about 35 m per px)
+
+# Deventer's lesson area (Sabine, 17 December 2026): one soft outline around the places in AREA (fetch.py plaatsen).
+# A concave hull (shapely, ratio HULL_RATIO: 0 hugs the points, 1 is the convex hull), buffered by BUFFER, then
+# smoothed: a closing (CLOSE) fills the narrow bays, an opening (OPEN) rounds the bulges, and a Gaussian over the edge
+# (SIGMA, sampled every STEP metres) takes out the last corners, so it reads as a region drawn by hand. Every place
+# keeps at least BUFFER to the edge (checked; the outline grows a little where the smoothing came closer).
+AREA = ["Deventer", "Diepenveen", "Schalkhaar", "Lettele", "Epse",
+        "Oene", "Welsum", "Olst", "Wesepe", "Heeten", "Nieuw Heeten", "Okkenbroek", "Nijbroek", "Terwolde",
+        "Twello", "Wilp", "Bathmen", "Gorssel", "Joppe", "Harfsen", "Voorst", "Eefde", "Zutphen"]
+FURTHER = ["Apeldoorn", "Vaassen"]   # Deventer comes here too, but they lie further out: a ringed dot, not in the area
+HULL_RATIO, BUFFER, CLOSE, OPEN, SIGMA, STEP = 0.3, 1500, 3000, 1200, 1500, 100
+# How each place is written on the map: "r" name right of the dot, "l" left, "t" above it, "" dot only. A name near
+# the edge of the area points inward, so the outline never runs through it (check-map.js: namesOnOutline). Names show
+# from 700px; on phones only the dots, except KEEP. No dot for Deventer and Schalkhaar (the Deventer badge stands
+# there: Schalkhaar's dot would touch it) nor for Vaassen: its village centre is 1.2 km from the Vaassen school,
+# under the red badge at every size.
+PLACE_NAMES = {"Oene": "", "Welsum": "", "Olst": "r", "Wesepe": "r", "Heeten": "r", "Nieuw Heeten": "l",
+               "Okkenbroek": "l", "Lettele": "r", "Bathmen": "l", "Diepenveen": "r",
+               "Terwolde": "", "Nijbroek": "", "Twello": "t", "Wilp": "", "Epse": "r", "Joppe": "l", "Harfsen": "l",
+               "Gorssel": "l", "Eefde": "l", "Voorst": "t", "Zutphen": "t", "Apeldoorn": "l"}
+KEEP = ["Zutphen"]
 
 
 def mapshaper(*args):
@@ -153,8 +176,35 @@ def at_x(line, x):
     raise ValueError("no crossing")
 
 
+def lesgebied():
+    """Deventer's lesson area as one smooth polygon in RD, and the smallest distance from a place to its edge."""
+    import numpy as np
+    import shapely
+    from shapely.geometry import MultiPoint, Point, Polygon
+    pl = {f["properties"]["naam"]: f["geometry"]["coordinates"] for f in load("lesplaatsen.geojson")["features"]}
+    pts = [Point(pl[n]) for n in AREA]
+    g = shapely.concave_hull(MultiPoint(pts), ratio=HULL_RATIO).buffer(BUFFER, quad_segs=24)
+    g = g.buffer(CLOSE, quad_segs=24).buffer(-CLOSE, quad_segs=24)    # closing: fill the narrow bays
+    g = g.buffer(-OPEN, quad_segs=24).buffer(OPEN, quad_segs=24)      # opening: round the bulges
+    ring = g.exterior                                                 # Gaussian along the edge
+    n = int(ring.length // STEP)
+    xy = np.array([ring.interpolate(i * ring.length / n).coords[0] for i in range(n)])
+    k = int(3 * SIGMA / STEP)
+    w = np.exp(-0.5 * (np.arange(-k, k + 1) * STEP / SIGMA) ** 2); w /= w.sum()
+    g = Polygon(np.stack([np.convolve(np.r_[xy[-k:, j], xy[:, j], xy[:k, j]], w, mode="valid") for j in (0, 1)], 1))
+    g = g.simplify(30)
+    d = min(g.exterior.distance(p) if g.contains(p) else -g.exterior.distance(p) for p in pts)
+    if d < BUFFER:                                                    # the smoothing came closer than BUFFER: grow back
+        g = g.buffer(BUFFER - d + 40, quad_segs=24).simplify(30)
+        d = min(g.exterior.distance(p) for p in pts)
+    (DATA / "lesgebied.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": [{"type": "Feature",
+        "properties": {"naam": "lesgebied Deventer"}, "geometry": shapely.geometry.mapping(g)}]}), encoding="utf-8")
+    return [list(g.exterior.coords)], d
+
+
 def geometry(view):
     gm = {f["properties"]["naam"]: f["geometry"] for f in load("gemeenten-s.geojson")["features"]}
+    area, _ = lesgebied()
     borders = [c for f in load("grenzen-s.geojson")["features"] if f["geometry"] for c in parts(f["geometry"])]
     lines = [f for f in load("lijnen-s.geojson")["features"] if f["geometry"]]
     water = [c for f in lines if f["properties"]["soort"] == "water" for c in parts(f["geometry"])]
@@ -163,7 +213,7 @@ def geometry(view):
         "borders": view.path(chains(borders)),
         "water": view.path(water),
         "roads": view.path([c for r in roads.values() for c in r]),
-        "deventer": view.path(rings(gm["Deventer"]), close=True),
+        "deventer": view.path(area, close=True),
         "epe": view.path(rings(gm["Epe"]), close=True),
         "route": view.path([c for f in load("route-s.geojson")["features"] for c in parts(f["geometry"])]),
         "roads_raw": roads,
@@ -194,20 +244,27 @@ def svg_inner(view, g, indent, route=False):
 
 
 def labels(view, g, indent):
-    """Town names (OSM place points) and the two road shields, as HTML over the map."""
+    """Town names and places (OSM place points) and the two road shields, as HTML over the map."""
     i = " " * indent
     towns = {f["properties"]["naam"]: f["geometry"]["coordinates"] for f in load("plaatsen.geojson")["features"]}
+    places = {f["properties"]["naam"]: f["geometry"]["coordinates"] for f in load("lesplaatsen.geojson")["features"]}
     out = []
-    # Both names to the left of their dot: the A50 runs just east of both towns.
-    for name, side in [("Epe", "l"), ("Apeldoorn", "l")]:
-        x, y = view.pct(towns[name])
-        out.append(f'{i}<span class="map-town map-town--{side}" style="--x: {x}; --y: {y}">{name}</span>')
-    # Zutphen lies south of the view: its name stands at the bottom edge, straight above the town, with an arrow down.
-    zx = view.pct(towns["Zutphen"])[0]
-    out.append(f'{i}<span class="map-town map-town--edge" style="--x: {zx}; --y: 100">Zutphen</span>')
-    # Shields: on the A50 between Vaassen and Apeldoorn, on the A1 east of Deventer (clear of the stops).
+    # Epe in grey, to the left of its dot: the A50 runs just east of it. It is not one of Deventer's places.
+    x, y = view.pct(towns["Epe"])
+    out.append(f'{i}<span class="map-town map-town--l" style="--x: {x}; --y: {y}">Epe</span>')
+    # Deventer's places: an orange dot each, with the name where it fits (PLACE_NAMES). Further places get a ring.
+    # Sorted west to east, so the reading order follows the map.
+    names = sorted((n for n in AREA + FURTHER if n in PLACE_NAMES), key=lambda n: places[n][0])
+    for name in names:
+        side = PLACE_NAMES[name]
+        cls = ["map-town", "map-town--les"] + (["map-town--ring"] if name in FURTHER else []) \
+            + ([f"map-town--{side}"] if side in ("l", "t") else []) + (["map-town--keep"] if name in KEEP else [])
+        x, y = view.pct(places[name])
+        text = f'<span class="map-town-name">{name}</span>' if side else ""
+        out.append(f'{i}<span class="{" ".join(cls)}" style="--x: {x}; --y: {y}">{text}</span>')
+    # Shields: on the A50 between Vaassen and Apeldoorn, on the A1 near the right edge (clear of Bathmen and Harfsen).
     a50 = max(g["roads_raw"]["A50"], key=len); a1 = max(g["roads_raw"]["A1"], key=len)
-    y50 = 473500; x1 = 220500
+    y50 = 473500; x1 = 222600
     sx, sy = view.pct((at_y(a50, y50), y50))
     out.append(f'{i}<span class="map-shield" style="--x: {sx}; --y: {sy}">A50</span>')
     sx, sy = view.pct((x1, at_x(a1, x1)))
@@ -241,7 +298,7 @@ def main():
         simplify()
     view = View(VIEW)
     g = geometry(view)
-    print(f"view {view.W} x {view.H} svg units ({UNIT} m each)")
+    print(f"view {view.W} x {view.H} svg units ({UNIT} m each); lesson area: every place at least {lesgebied()[1]:.0f} m inside")
     index = ROOT / "index.html"
     replace_between(index, "<!-- kaart:begin svg -->", "        <!-- kaart:end svg -->",
                     f'        <svg class="map-svg" viewBox="0 0 {view.W} {view.H}" aria-hidden="true" focusable="false">\n'
@@ -252,8 +309,14 @@ def main():
     if "kaart:begin" in og.read_text(encoding="utf-8"):
         ov = View(OG_VIEW)
         og_g = geometry(ov)
+        # Deventer's places as orange dots (no names: too small to read in a feed), so the area reads as villages.
+        places = {f["properties"]["naam"]: f["geometry"]["coordinates"] for f in load("lesplaatsen.geojson")["features"]}
+        r = round(4.5 * ov.W / 1200)                                        # 4.5 px on the 1200 px image
+        dots = "\n".join('      <circle cx="{}" cy="{}" r="{}"/>'.format(*ov.u(places[n]), r)
+                         for n in AREA if n != "Deventer")
         replace_between(og, "<!-- kaart:begin svg -->", "  <!-- kaart:end svg -->",
-                        f'  <svg class="map-svg" viewBox="0 0 {ov.W} {ov.H}">\n' + svg_inner(ov, og_g, 4) + "\n  </svg>")
+                        f'  <svg class="map-svg" viewBox="0 0 {ov.W} {ov.H}">\n' + svg_inner(ov, og_g, 4)
+                        + f'\n    <g class="map-dots">\n{dots}\n    </g>' + "\n  </svg>")
         replace_between(og, "/* kaart:begin badges */", "  /* kaart:end badges */", "  " + badge_css(ov).replace("\n", "\n  "))
     size = sum(len(v) for k, v in g.items() if k != "roads_raw") + 2 * len(g["route"])   # the route is in three times
     print(f"svg path data: {size / 1024:.1f} KB")
